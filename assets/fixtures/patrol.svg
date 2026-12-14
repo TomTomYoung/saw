@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="360" height="440" viewBox="0 0 360 440">
+ <defs><linearGradient id="paper" x2=".3" y2="1"><stop stop-color="#e1d6b5"/><stop offset="1" stop-color="#9f9879"/></linearGradient></defs>
+ <rect x="13" y="12" width="334" height="422" rx="9" fill="#111715"/>
+ <rect x="8" y="8" width="334" height="416" rx="8" fill="#444a42" stroke="#757557" stroke-width="6"/>
+ <g transform="rotate(-4 180 220)">
+  <path fill="url(#paper)" d="M41 37h274v307l-46 47H41z"/><path fill="#777055" d="M269 391v-47h46"/>
+  <path d="M64 86h220M64 140h220M64 202h220M64 264h220M64 326h220M125 140v186" stroke="#625f4f" stroke-width="2" fill="none"/>
+  <text x="174" y="120" font-family="serif" font-size="24" fill="#292e2a" text-anchor="middle" letter-spacing="4">夜間巡回票</text>
+  <path d="M76 171l17 14 20-33m40 22l36-9 7 12 20-9 36 4M78 228l10 18 21-30m42 20l31-8 9 7 8-8 41 7m-157 57 11 15 12-31" stroke="#363e45" stroke-width="4" fill="none"/>
+  <g transform="rotate(14 232 286)" stroke="#98372d" fill="none"><circle cx="232" cy="286" r="52" stroke-width="6"/><circle cx="232" cy="286" r="42" stroke-width="2"/><path d="M222 252a34 34 0 1 0 39 49q-51 0-39-49" fill="#98372d"/></g>
+ </g>
+ <rect x="100" y="7" width="150" height="51" rx="11" fill="#282d29" stroke="#a9a48c" stroke-width="4"/><rect x="114" y="20" width="122" height="5" fill="#828573"/>
+</svg>

@@ -96,7 +96,7 @@ export class EscapeEngine {
       const action = this.queue.shift();
       switch (action.op) {
         case 'hint': this.hint = action.text; break;
-        case 'message': this.message = { title: action.title ?? '調査', text: action.text }; this.note(action.text); this.pressed = null; break;
+        case 'message': this.message = { title: action.title ?? '調査', text: action.text, ...(action.form ? {form: action.form} : {}) }; this.note(action.text); this.pressed = null; break;
         case 'flag.set': this.state.flags[action.key] = action.value; break;
         case 'flag.toggle': this.state.flags[action.key] = !this.state.flags[action.key]; break;
         case 'appearance.set': this.state.appearances[action.target] = action.value; break;

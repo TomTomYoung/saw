@@ -48,7 +48,9 @@ export function validateWorld(w) {
           if (!object(a)) { fail(`${t.id}: action object`); continue; }
           if (passive.has(type) && a.op !== 'hint') fail(`${t.id}: passive events only accept hint`);
           switch (a.op) {
-            case 'hint': case 'message': if (typeof a.text !== 'string' || !a.text || a.title !== undefined && typeof a.title !== 'string') fail(`${t.id}: text`); break;
+            case 'hint': case 'message':
+              if (a.form!==undefined && (a.op!=='message' || !['slip','order','return','depart'].includes(a.form))) fail(t.id+': unknown form');
+              if (typeof a.text !== 'string' || !a.text || a.title !== undefined && typeof a.title !== 'string') fail(`${t.id}: text`); break;
             case 'flag.set': case 'flag.toggle': if (!Object.hasOwn(w.flags ?? {}, a.key) || a.op === 'flag.set' && typeof a.value !== 'boolean') fail(`${t.id}: flag`); break;
             case 'appearance.set': {
               const target = w.targets.find(t => t?.id === a.target);

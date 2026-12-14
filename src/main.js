@@ -4,7 +4,11 @@ import {screenPoint} from './core/geometry.js';
 import {visibleTargetPoints} from './core/inspection.js';
 import {paintDungeon} from './view/adv/dungeon.js';
 import {projectDungeon, zoneName} from './view/projection.js';
-const $=id=>document.getElementById(id), canvas=$('dungeon'), storageKey='saw.escape.v1';
+import {nightWorld, NIGHT_KEY, validateNightState, intro} from './core/night.js';
+import {attachNight} from './night-ui.js';
+const isNight=new URLSearchParams(location.search).get('case')==='night';
+let night;
+const $=id=>document.getElementById(id), canvas=$('dungeon'), storageKey=isNight?NIGHT_KEY:'saw.escape.v1';
 let engine, world, lastFocus, wasBusy=false, saveError='', hideUI=false, debug=false, movementAt=0, touchReleased=false;
 const faceNames={north:'北',east:'東',south:'南',west:'西'};
 function save(){
@@ -29,6 +33,13 @@ function updateHint(){
   if(!hover||engine.busy){$('cursorLabel').hidden=true;$('focusMarker').hidden=true;}
   if(debug)$('debugText').textContent=JSON.stringify({location:engine.state.location,mode:engine.state.mode,busy:engine.busy,flags:engine.state.flags,eventCount:engine.eventCount,lastEvent:engine.lastEvent,saveError},null,2);
 }
+function investigate(point) {
+  if(engine.busy || engine.state.flags.finished)return;
+  if(engine.state.mode!=='inspect')engine.inspect(true);
+  engine.pointer('pointerdown',point,{pointerType:'keyboard'});
+  engine.pointer('click',point,{pointerType:'keyboard'});
+  render();save();
+}
 function render({scene=true}={}){
   if(scene){paintDungeon(canvas,projectDungeon(world,engine.state),false);paintMap();}
   const inspect=engine.state.mode==='inspect',busy=engine.busy;
@@ -47,33 +58,40 @@ function render({scene=true}={}){
   $('hideUI').disabled=busy;$('resetButton').disabled=busy;
   $('targetList').hidden=!inspect;
   const list=$('accessibleTargets');list.replaceChildren();
-  if(inspect)for(const {target,point} of visibleTargetPoints(world,engine.state)){
+  const visible=(inspect||night)?visibleTargetPoints(world,engine.state):[];
+  if(inspect)for(const {target,point} of visible){
     const b=document.createElement('button');b.textContent=target.label;b.disabled=busy;
-    b.onclick=()=>{engine.pointer('pointerdown',point,{pointerType:'keyboard'});engine.pointer('click',point,{pointerType:'keyboard'});render();save();};list.append(b);
+    b.onclick=()=>investigate(point);list.append(b);
   }
   if(inspect&&!list.children.length)list.textContent='この向きから手の届く調査箇所はありません。';
   $('log').replaceChildren(...engine.state.log.slice(-4).map(text=>{const li=document.createElement('li');li.textContent=text;return li;}));
-  $('message').hidden=!engine.message;
+  $('message').hidden=Boolean(night)||!engine.message;
   if(engine.message){$('messageTitle').textContent=engine.message.title;$('messageText').textContent=engine.message.text;$('advance').textContent=engine.queue.some(a=>a.op==='message')?'次へ　↵':'閉じる　↵';}
   document.querySelectorAll('.panels,.masthead,#help').forEach(el=>el.inert=busy);
   canvas.tabIndex=busy?-1:0;
-  if(busy&&!wasBusy){lastFocus=document.activeElement;$('advance').focus({preventScroll:true});}
-  if(!busy&&wasBusy){(lastFocus?.isConnected&&!lastFocus.disabled&&!lastFocus.closest('[inert]')?lastFocus:canvas).focus({preventScroll:true});}
+  if(!night&&busy&&!wasBusy){lastFocus=document.activeElement;$('advance').focus({preventScroll:true});}
+  if(!night&&!busy&&wasBusy){(lastFocus?.isConnected&&!lastFocus.disabled&&!lastFocus.closest('[inert]')?lastFocus:canvas).focus({preventScroll:true});}
   wasBusy=busy;updateHint();
+  night?.refresh(visible);
 }
-function doMove(direction){
-  if(performance.now()-movementAt<110)return;
+function doMove(direction,repeat=false){
+  if(engine.state.flags.finished || (repeat && performance.now()-movementAt<110))return;
   movementAt=performance.now();
   engine.move(direction);render();save();
 }
-function toggleInspect(value){if(engine.inspect(value)){render();canvas.focus({preventScroll:true});save();}}
+function toggleInspect(value){if(!engine.state.flags.finished&&engine.inspect(value)){render();canvas.focus({preventScroll:true});save();}}
 function toggleUI(){if(engine.busy)return;hideUI=!hideUI;document.body.classList.toggle('ui-hidden',hideUI);$('hideUI').innerHTML=hideUI?'パネルを戻す <kbd>H</kbd>':'パネルを隠す <kbd>H</kbd>';$('hideUI').setAttribute('aria-pressed',String(hideUI));engine.cancelPointer();updateHint();}
 async function start(){
   const response=await fetch(new URL('../data/building.json',import.meta.url));if(!response.ok)throw Error(`ビル定義を読み込めません (${response.status})`);
-  world=await response.json();const errors=validateWorld(world);if(errors.length)throw Error(errors.join('\n'));
-  engine=new EscapeEngine(world);
-  try{const saved=localStorage.getItem(storageKey);if(saved)engine.state=restoreState(world,saved);}
+  world=await response.json();if(isNight)world=nightWorld(world);const errors=validateWorld(world);if(errors.length)throw Error(errors.join('\n'));
+  function fresh(){
+    engine=new EscapeEngine(world);
+    if(isNight)engine.state.log=[intro];
+  }
+  fresh();
+  try{const saved=localStorage.getItem(storageKey);if(saved){const state=restoreState(world,saved);engine.state=isNight?validateNightState(state):state;}}
   catch(error){saveError=error.message;engine.note('以前の保存データを読み込めなかったため、入口から開始します。');}
+  if(isNight)night=attachNight({world, getEngine:()=>engine, investigate, save, render});
   // Stable public debugging interface for authoring and browser regression checks.
   window.saw={get engine(){return engine;},world,render,visibleTargets:()=>visibleTargetPoints(world,engine.state)};
   document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>doMove(b.dataset.move));
@@ -82,7 +100,7 @@ async function start(){
   $('helpButton').onclick=()=>{$('help').hidden=!$('help').hidden;$('helpButton').setAttribute('aria-expanded',String(!$('help').hidden));};
   $('resetButton').onclick=()=>{$('resetConfirm').hidden=false;$('resetNo').focus();};
   $('resetNo').onclick=()=>{$('resetConfirm').hidden=true;$('resetButton').focus();};
-  $('resetYes').onclick=()=>{engine=new EscapeEngine(world);$('resetConfirm').hidden=true;render();save();canvas.focus();};
+  $('resetYes').onclick=()=>{fresh();night?.reset();$('resetConfirm').hidden=true;render();save();canvas.focus();};
   for(const type of ['pointermove','pointerdown','pointerup','click','contextmenu'])canvas.addEventListener(type,event=>{
     if(engine.state.mode!=='inspect'||engine.busy)return;
     if(type==='contextmenu')event.preventDefault();
@@ -108,7 +126,7 @@ async function start(){
   window.addEventListener('blur',()=>{engine.cancelPointer();updateHint();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){engine.cancelPointer();updateHint();}});
   document.addEventListener('keydown',event=>{
-    if(event.ctrlKey||event.metaKey||event.altKey)return;
+    if(event.ctrlKey||event.metaKey||event.altKey||$('file').open)return;
     if(engine.busy){
       if(event.key==='Tab'){event.preventDefault();$('advance').focus();return;}
       if(['Enter',' ','Escape'].includes(event.key)){event.preventDefault();if(!event.repeat){engine.advance();render();save();}}return;
@@ -122,7 +140,7 @@ async function start(){
       else if(key==='h')toggleUI();else if(key==='f2'){debug=!debug;$('debug').hidden=!debug;updateHint();}return;
     }
     const direction={arrowup:'forward',w:'forward',arrowdown:'back',s:'back',arrowleft:event.shiftKey?'strafe_left':'left',a:event.shiftKey?'strafe_left':'left',arrowright:event.shiftKey?'strafe_right':'right',d:event.shiftKey?'strafe_right':'right',q:'strafe_left',e:'strafe_right'}[key];
-    if(direction){event.preventDefault();doMove(direction);}
+    if(direction){event.preventDefault();doMove(direction,event.repeat);}
   });
   render();save();
 }

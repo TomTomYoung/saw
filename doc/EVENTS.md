@@ -72,3 +72,46 @@ Canvasのクリック位置から描画と同じ視野角のレイを飛ばし�
 ## 短編の調査
 
 短編では message 命令に任意の form を指定できます。slip は巡回票、order は集票機、return は内線、depart は退館確認です。フラグの判定と操作結果は night.js で扱います。表示中のフォームと進行条件に合わない回答は採用しません。
+
+## アイテムと所持条件
+
+マップ直下の `items` に、作品内で一意の ID と表示名を登録します。アイテム定義がない作品でも従来どおり動きます。
+
+```json
+{
+  "items": [
+    {"id":"lamp","name":"手提げ灯","initial":true,"tool":true,"icon":"torch","text":"取っ手に傷がある。"},
+    {"id":"brass","name":"倉庫の鍵","tool":true,"icon":"key","back":"第二倉庫"},
+    {"id":"copy","name":"控え","flag":"copied","icon":"ledger"}
+  ]
+}
+```
+
+`initial` は初期所持、`flag` は既存の真偽フラグに連動する品です。例の `copied` は world.flags に宣言します。それ以外の品は `{"op":"item.give","item":"brass"}` を actions へ追加して渡します。同じ品は複数回渡しても一つです。アイコンは torch、key、square、badge、slip、camera、photo、ledger、schedule、mask、sheet から選べます。
+
+鍵を持っているだけで調査の結果を変えるには、click の先頭に requires を持つハンドラーを置きます。道具を手に持って使う操作には tool と use を組み合わせます。次は扉の events に置く例です。opened はフラグとして定義しておきます。
+
+```json
+{
+  "click": [
+    {"id":"ready","requires":"brass","actions":[{"op":"message","text":"鍵の札と同じ番号の扉だ。"}]},
+    {"id":"locked","actions":[{"op":"message","text":"扉には鍵が掛かっている。"}]}
+  ],
+  "use": [
+    {"id":"open","item":"brass","actions":[{"op":"flag.set","key":"opened","value":true},{"op":"message","text":"錠が外れた。"}]}
+  ]
+}
+```
+
+使用先が違うときは通常の click に進みません。使用後も所持品は残り、手の選択だけが解除されます。拾った ID の配列 inventory は作品ごとに保存します。以前の保存にこの配列がない場合は空として読み込み、初期所持とフラグ連動の品を加えます。
+
+## 二枚の資料を重ねる仕掛け
+
+同じ set を持つ二枚のアイテムに paper を設定します。片方に三行の文字、もう片方に左から各列の穴の位置を上から 0、1、2 で指定します。入力判定とその後のイベントは作品側に置きます。
+
+```json
+[
+  {"id":"map","name":"見取図","icon":"sheet","paper":{"set":"archive","title":"書庫","matrix":["あいう","かきく","さしす"]}},
+  {"id":"frame","name":"厚紙","icon":"mask","paper":{"set":"archive","title":"棚番号","windows":[2,0,1]}}
+]
+```

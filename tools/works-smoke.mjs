@@ -32,7 +32,8 @@ export async function checkWorks(browser,base,out) {
     if(width===375)await shot('phone');
   }
   await move('strafe_left');await target('turn');await move('forward');
-  await target('manifest');await tap('#dismiss');await target('out');
+  await shot('key-hook');
+  await target('square_key');await tap('#dismiss');await target('manifest');await tap('#dismiss');await target('out');
   await move('strafe_right');await move('strafe_right');await target('turn');await target('enter');
   await target('timetable');await tap('#dismiss');await tap('#album');
   assert.equal(await p.locator('.document').count(),2);
@@ -40,6 +41,11 @@ export async function checkWorks(browser,base,out) {
   await p.locator('input[type=range]').fill('70');
   await tap('#dismiss');
   await target('out');await move('strafe_left');await move('strafe_left');
+  await tap('[data-item=manifest]');await tap('#compareItems');await tap('#pair-timetable');
+  assert.equal(await p.locator('#tray .document').count(),2);await shot('documents');await tap('#closeBag');
+  await target('cart');assert(await p.locator('[data-target=unlock]').isVisible());
+  assert.equal(await p.locator('[data-target=push3]').count(),0);await tap('#dismiss');
+  await tap('[data-item=cart_key]');await tap('#equip');
   await tap('#inspectButton');
   const box=await p.locator('#dungeon').boundingBox();
   await p.touchscreen.tap(box.x+box.width*.49,box.y+box.height*.76);
@@ -52,6 +58,11 @@ export async function checkWorks(browser,base,out) {
   assert.equal(await p.evaluate(()=>saw.engine.state.location.y),2);
   await target('out');
   for(let i=0;i<4;i++)await tap('#wait');
+  await tap('[data-item=photo]');
+  const left=await p.evaluate(()=>saw.engine.state.trip.left);
+  await p.waitForTimeout(1200);
+  assert.equal(await p.evaluate(()=>saw.engine.state.trip.left),left);
+  await tap('#closeBag');
   await shot('final-train');await move('forward');await shot('inside');
   await p.reload();await ready();assert.equal(await p.evaluate(()=>saw.engine.state.location.y),2);
   await move('forward');await move('strafe_left');await move('forward');
@@ -59,6 +70,11 @@ export async function checkWorks(browser,base,out) {
   await tap('#dismiss');await p.reload();await ready();await p.locator('#file').waitFor();
   await tap('#dismiss');await tap('#resetButton');await tap('#resetYes');await tap('#dismiss');
   assert.equal(await p.evaluate(()=>saw.engine.state.trip.cart),1);
+  assert.equal(await p.locator('[data-item=cart_key]').count(),0);
+  await move('strafe_left');await target('turn');await move('forward');
+  await target('square_key');await tap('#dismiss');await target('out');
+  await target('cart');await tap('[data-target=unlock]');await tap('[data-target=push2]');
+  assert.equal(await p.evaluate(()=>saw.engine.state.trip.cart),2);
   await switchTo('free');assert.equal(await p.evaluate(()=>saw.engine.state.location.y),8);
   await p.waitForFunction(()=>{
     const ctx=document.querySelector('#dungeon').getContext('2d');

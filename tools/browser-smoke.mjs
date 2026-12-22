@@ -1,3 +1,4 @@
+import {checkItems} from './items-smoke.mjs';
 import {checkWorks} from './works-smoke.mjs';
 import {checkNight} from './night-smoke.mjs';
 import assert from 'node:assert/strict';
@@ -50,6 +51,7 @@ try{
   await page.evaluate(()=>localStorage.setItem('saw.escape.v1','{"broken":true}'));await page.reload();await page.waitForFunction(()=>window.saw?.engine);assert.equal(await page.evaluate(()=>saw.engine.state.location.y),9);
   // Touch pointer sequences use the same hit testing and events.
   const touch=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const tp=await touch.newPage();tp.on('pageerror',e=>errors.push(e.message));await tp.goto(url);await tp.waitForFunction(()=>window.saw?.engine);await tp.evaluate(()=>{saw.engine.state.location={x:6,y:8,facing:'east'};saw.render();});await tp.getByRole('button',{name:/詳細調べる/}).tap();const box=await tp.locator('#dungeon').boundingBox();await tp.touchscreen.tap(box.x+box.width/2,box.y+box.height/2);await tp.locator('#message').waitFor({state:'visible'});assert.equal(await tp.evaluate(()=>saw.engine.state.flags.power),true);await tp.getByRole('button',{name:/閉じる/}).tap();assert.equal(await tp.locator('#message').isVisible(),false);await touch.close();
+  await checkItems(browser,url,out);
   await checkNight(browser,url,out);
   await checkWorks(browser,new URL('.',url).href,out);
   assert.deepEqual(errors,[]);console.log('Browser checks passed: rendering, navigation, pointer events, modal guards, save/reload, keyboard targets, strafe, touch and 3 viewport sizes.');

@@ -4,5 +4,12 @@
   "start":{"x":2,"y":3,"facing":"north"},
   "flags":{"manifest":false,"timetable":false,"wheel":false,"finished":false,"started":false,"relaxed":false,"muted":false},
   "zones":[{"name":"駅舎側ホーム","rect":[1,1,3,1]},{"name":"停車中の車内","rect":[1,2,3,1]},{"name":"荷物ホーム・西","rect":[1,3,1,1]},{"name":"荷物ホーム・中央","rect":[2,3,1,1]},{"name":"荷物ホーム・東","rect":[3,3,1,1]},{"name":"西の荷扱所","rect":[1,4,1,1]},{"name":"海辺のベンチ","rect":[2,4,1,1]},{"name":"東の詰所","rect":[3,4,1,1]}],
+  "items":[
+    {"id":"camera","name":"祖父のカメラ","initial":true,"icon":"camera","text":"黒い革張りの蛇腹カメラ。裏蓋の端に手彫りの文字がある。","back":"昭和四十二年　七月七日　星見駅勤務　第一日"},
+    {"id":"photo","name":"古い写真","initial":true,"icon":"photo","text":"カメラケースに挟まっていた一枚。","back":"星見駅　配属初日"},
+    {"id":"cart_key","name":"真鍮の角鍵","icon":"square","tool":true,"text":"先端が四角く削られている。革の紐には荷扱所の焼き印がある。"},
+    {"id":"manifest","name":"発送控","flag":"manifest","icon":"ledger","text":"荷扱所の帳面を撮影した。"},
+    {"id":"timetable","name":"時刻表","flag":"timetable","icon":"schedule","text":"望遠鏡越しに、待合室の壁を撮影した。"}
+  ],
   "targets":[]
 }

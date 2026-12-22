@@ -9,7 +9,15 @@ const station=()=>new StationEngine(world);
 const read=raw=>restore(restoreState(world,JSON.stringify(raw)),raw);
 function at(x,phase=0){
   const e=station();
-  e.move('strafe_left');if(x!==1)assert(e.push(x));
+  e.move('strafe_left');
+  assert(!e.push(3));
+  const touch=id=>{
+    const {point}=e.visibleTargets().find(o=>o.target.id===id);
+    e.inspect(true);e.pointer('pointerdown',point);assert(e.pointer('click',point));e.advance();e.inspect(false);
+  };
+  e.move('back');e.move('right');e.move('right');touch('square_key');
+  e.move('back');e.move('right');e.move('right');assert(e.equip('cart_key'));touch('cart');
+  if(x!==1)assert(e.push(x));
   for(let i=0;i<phase;i++)assert(e.wait());
   return e;
 }

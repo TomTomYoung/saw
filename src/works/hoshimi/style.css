@@ -1,15 +1,10 @@
-body.station{background:radial-gradient(ellipse at 37% 30%,#203b48,#0b1923);--accent:#f4c776;--muted:#c0ced0;--ink:#f1f0dd;--line:#435c65}
-.station .mission h1{font-family:"Yu Mincho","Noto Serif CJK JP",serif}
-.station .railtime{display:flex;align-items:center;gap:14px;min-height:46px;margin:0 0 11px;padding:6px 13px;background:#122936;border:1px solid #405860;font-size:14px;flex-wrap:wrap}
-.station #time{color:#ffd98c;font:700 24px/1.3 monospace;letter-spacing:.04em}
-.station #remaining{margin-right:auto;color:#ffdb99}
-.station .railtime button{min-height:32px;padding:4px 10px;font-size:13px}
-.station .map-card,.station .field-note,.station .record-card,.station .control-card,.station #prompts,.station #file,.station .scene-topline{background:#142936;border-color:#456174}
-.station button{background:#203a46;border-color:#546f79;color:#f1f2e6}
-.station button:hover:not(:disabled){background:#315865}
-.station #wait,.station #fileBody button:first-of-type,.station button.primary{background:#f1cea0;color:#122431}
-.station button:disabled{opacity:.6}
-.station #file .print-photo{background:#eadfc5;padding:8px;transform:rotate(-.7deg);margin:5px auto;width:min(100%,400px);box-sizing:border-box}
+body.station {--gold:#ffcd82}
+.railtime {display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin-bottom:14px;padding:6px 14px;border-block:1px solid var(--line);background:#192a34}
+#time {color:var(--gold);font:600 23px/1 monospace;letter-spacing:.04em}
+#remaining {margin-right:auto;color:#ffdb99}
+.railtime button {min-height:30px;background:none;border:0;font-size:13px;color:#d8e2e3;padding:3px 6px}
+.station #fileBody button:first-of-type {background:var(--gold);color:#122431}
+.station .print-photo{background:#eadfc5;padding:8px;transform:rotate(-.7deg);margin:5px auto;width:min(100%,400px);box-sizing:border-box}
 .station #file svg{width:100%;height:auto;display:block}
 .station .compare{position:relative}
 .station .overlay-photo{position:absolute;inset:0}
@@ -19,23 +14,12 @@ body.station{background:radial-gradient(ellipse at 37% 30%,#203b48,#0b1923);--ac
 .station .document b{font:600 20px monospace}
 .station #file input{max-width:100%;width:100%}
 .station #file button:focus-visible{outline:2px solid #ffce71}
-.station #nearby,.station .railtime{row-gap:4px}
-.station .map-legend{justify-content:center}
-@media(max-width:900px){.night .masthead nav>a.switch-mode{display:inline}.station .mission{flex-wrap:wrap}}
 @media(max-width:600px){
- .station .mission h1{font-size:18px;white-space:nowrap}
- .station .mission{gap:5px}
- .station .mission button{padding:4px 7px}
- .station .railtime{gap:6px;padding:5px 7px;font-size:12px}
- .station .railtime button{font-size:11px;padding:3px 5px}
- .station #remaining:not(:empty){order:5;width:100%}
- .station #time{font-size:19px}
- .station #phase{margin-right:auto}
- .station #route{font-size:12px}
- .station #nearby button{font-size:12px}
- .station .map-card{grid-template-columns:1fr min(58%,215px)}
- .station .map-card #map{width:100%}
- .station .map-card .card-title{display:grid;gap:5px}
- .station .map-card .map-legend{font-size:11px}
+ .railtime{gap:5px;padding:5px 6px;font-size:12px;margin-bottom:8px}
+ .railtime button{font-size:11px;padding:3px 4px}
+ #remaining:not(:empty){order:5;width:100%}
+ #time{font-size:19px}
+ #phase{margin-right:auto}
+ .station .document{padding:12px 14px;font-size:14px}
+ .station .document b{font-size:17px}
 }
-@media(max-width:400px){.night .masthead nav{gap:7px}.night .masthead .switch-mode,#chooseWork{font-size:11px}.station .mission h1{font-size:16px}}

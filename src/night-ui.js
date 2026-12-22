@@ -103,6 +103,8 @@ export function attachNight({world,getEngine,investigate,save,render}) {
   }
   function puzzle(form) {
     const back=form==='return', seq=[];
+    const last=getEngine().lastEvent;
+    if (!back && last?.type==='use' && last.target==='staff_door') seq.push(last.item);
     const display=element('div','','slots'), keys=element('div','','keys');
     const feedback=element('p','','feedback');
     feedback.setAttribute('role','status');
@@ -189,7 +191,7 @@ export function attachNight({world,getEngine,investigate,save,render}) {
       if (f.finished) b.disabled=true;
     }
     if (f.finished) $('inspectButton').disabled=true;
-    $('inspectHelp').textContent=inspect?'調査中です。移動するには調査を終えてください。':'画面を直接調べるには「詳細調べる」を押します。';
+    $('inspectHelp').textContent=inspect?'画面の設備を選択':'画面を直接調べる';
     const route=$('route');
     if (guided && target) route.textContent=target.label+'　'+(here?'今調べられます':inspect?'調査を終える':words[step]);
     else route.textContent=f.finished?'退館済み':engine.hint || (visible.length?'調べられるもの':'周囲を見回すか「道案内」を押してください。');

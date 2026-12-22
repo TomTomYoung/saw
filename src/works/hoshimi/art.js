@@ -55,12 +55,18 @@ function deck(st){
     if(phase%2)s+=group(at,0,1,train(st,i));
     s+=group(at,0,1,path('M-109 279H109L145 400H-145Z','#384f4b')+line('M-144 385L-109 277H109L144 385','#abac87')+
       text(0,365,names[i],21)+dot(-96,305,17,'#132633')+dot(-96,305,12,i===cart?'#fffce0':'#687875')+
-      (i===cart?dot(-96,305,41,'url(#lamp)')+line('M-48 318V258H-77','#172a2c',9)+rect(-59,298,149,22,'#bd9057',3)+rect(-59,318,149,7,'#1e2e2f')+dot(-36,330,11,'#14191b')+dot(68,330,11,'#14191b'):''));
+      (i===cart?dot(-96,305,41,'url(#lamp)')+line('M-48 318V258H-77','#172a2c',9)+rect(-59,298,149,22,'#bd9057',3)+rect(-59,318,149,7,'#1e2e2f')+dot(-36,330,11,'#14191b')+dot(68,330,11,'#14191b')+
+       (st.trip.unlocked?'':rect(-60,269,24,24,'#ffce76',3)+rect(-53,276,10,10,'#493021')):''));
   }
   return s;
 }
 const waves=sky+rect(0,169,800,231,'#1c4150')+repeat(98,i=>rect(i*79%800,174+(i*23%214),8+i%55,1+i%3,i%6===0?'#b5a67c':'#2d5864'))+rect(0,222,800,10,'#4d4032')+repeat(9,i=>rect(i*104,208,11,160,'#283338'));
 const bench=rect(172,254,456,18,'#96663c')+rect(172,225,456,22,'#9c754b')+rect(172,192,456,22,'#b28856')+line('M208 191V335M592 191V335','#243136',13);
+function hook(){
+ return rect(612,88,70,124,'#5f4129',5)+rect(615,90,62,118,'#95623b',4)+
+   line('M646 107V135','#392817',5)+line('M646 143V191H658V182H646','#ffd575',9)+
+   dot(646,132,17,'#ffd575')+dot(646,132,10,'#694224')+dot(646,107,6,'#ded1ad');
+}
 function south(x,inside){
  if(x===2)return waves+rect(0,292,800,108,'url(#paving)')+group(inside?-82:0,inside?-49:0,inside?1.2:1,bench);
  const sign=x===1?'荷 扱 所':'詰　所';
@@ -85,7 +91,7 @@ export function scene(st){
  let s;
  if(f==='east'||f==='west')s=side(st);
  else if(y===3)s=f==='north'?deck(st):south(x,false);
- else if(y===4)s=f==='south'?south(x,true):deck(st)+path('M0 0H800V400H686V53H114V400H0Z','url(#teak)');
+ else if(y===4)s=f==='south'?south(x,true)+(x===1&&!st.inventory.includes('cart_key')?hook():''):deck(st)+path('M0 0H800V400H686V53H114V400H0Z','url(#teak)');
  else if(y===1)s=f==='north'
    ?sky+rect(0,94,800,240,'#bc9864')+rect(0,95,800,20,'#163447')+rect(0,328,800,72,'url(#paving)')+group(117,293,1.8,windowpane)+group(687,293,1.8,windowpane)+lamp(222,140)+group(400,330,1.8,[null,clock(56),gate,post][x])
    :waves+rect(0,270,800,130,'url(#paving)')+line('M0 235H800M0 253H800','#b2aca0',5);

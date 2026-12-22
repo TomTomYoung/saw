@@ -45,7 +45,14 @@ export async function checkNight(browser,url,out) {
     assert.equal(await p.innerText('#count'),i+' / 4');
   }
   await photo('06-slips');
+  await tap('[data-item=badge]');await tap('#flip-badge');
+  assert.match(await p.innerText('#tray'),/帰り/);
+  await tap('#compareItems');await tap('#pair-east_notice');await tap('#flip-east_notice');
+  assert.match(await p.innerText('#tray'),/掲示板/);
+  await tap('#closeBag');await tap('[data-item=office_window]');await tap('#equip');
   await follow();
+  assert.equal(await p.innerText('.slots span:first-child'),'西の窓');
+  await action('一つ戻す');
   await photo('07-sort');
   const order=['office_window','east_notice','storage_vent','east_window'];
   const sort=async ids=>{

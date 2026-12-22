@@ -1,43 +1,10 @@
-.switch-mode { color:#f1d699; border:1px solid #a6905c; padding:7px 10px; border-radius:3px; font-size:13px; text-decoration:none }
-.switch-mode:hover { background:#4b432d }
-.night { --paper:#efe4c3; --gold:#ebc884; --accent:var(--gold); --muted:#bbbfad }
-.night .shell { max-width:1220px; padding:0 24px }
-.night .masthead { height:62px }
-.night .wordmark { font-size:28px }
-.night .edition { font-size:13px; letter-spacing:.12em }
-.night .masthead nav { gap:16px }
-.night .masthead .switch-mode { font-size:12px }
-.mission,#prompts,.file-head,.choices,#nearby { display:flex; align-items:center; gap:10px }
-.mission { padding:13px 0 9px }
-.mission h1 { font:600 26px/1.35 "Yu Mincho",serif; letter-spacing:.1em }
-.mission .eyebrow { letter-spacing:.22em; color:var(--gold) }
-.mission>div { margin-right:auto }
-.mission button,#nearby button { min-height:42px; padding:6px 14px; font-size:14px }
-#count { color:var(--gold); font:600 14px monospace; margin-left:8px }
-#guide[aria-pressed=true],.night .suggested,#file .gold { background:var(--gold); color:#242419; border-color:#ffe6b5; font-weight:600 }
+#guide[aria-pressed=true],.night button.suggested,#file .gold { background:var(--gold); color:#242419; border-color:#ffe6b5; font-weight:600 }
 .night .suggested { transition:none; box-shadow:0 0 0 2px #eec98240 }
 .night .suggested small { color:#292716 }
-#objective { color:#f3e5c0; border-left:3px solid #bfa574; background:#b0975d12; padding:7px 12px; margin-bottom:12px }
-.night .workspace { gap:12px }
-.night .rail { gap:12px }
-.night .scene-topline { padding:6px 11px }
-.night .scene { box-shadow:0 7px 22px #0e120f77 }
-.night .hint { display:none }
-#prompts { justify-content:space-between; flex-wrap:wrap; gap:4px; min-height:53px; padding:5px 11px; background:#19241d; border:1px solid #404c40; border-top:0 }
-#route { color:#e3d6b7; font-size:13px }
-#nearby { gap:6px; flex-wrap:wrap }
-#nearby button { padding:5px 10px; min-height:39px; font-size:13px }
-.night .control-card,.night .record-card { padding:12px 16px; min-height:0 }
-.night .card-title { margin-bottom:9px }
-.night .controls { align-items:center }
-.night .record-card ol { max-height:100px }
-.night .record-card li { font-size:12px }
-.night .field-note { padding:15px; border-top:2px solid var(--accent) }
-.night .field-note p { line-height:1.65; font-size:13px; color:#d4d5bf }
-.night .map-legend { font-size:11px }
-.night .inspect-actions p { font-size:12px }
-#file { width:min(540px,94vw); max-width:none; max-height:90dvh; overflow:auto; overscroll-behavior:contain; box-sizing:border-box; padding:22px; border:1px solid #998657; border-radius:6px; color:var(--ink); background:#18221e; box-shadow:0 12px 64px #0009 }
-#file::backdrop { background:#040906bd; backdrop-filter:blur(3px) }
+#count { font:600 13px monospace; margin-left:6px }
+.choices { display:flex; align-items:center; gap:10px }
+#file { width:min(540px,94vw); max-width:none; max-height:90dvh; overflow:auto; overscroll-behavior:contain; box-sizing:border-box; padding:22px; border:1px solid #998657; border-radius:6px; color:var(--ink); background:var(--panel); box-shadow:0 12px 64px #0009 }
+#file::backdrop { background:#050d16ce; backdrop-filter:blur(3px) }
 .file-head { justify-content:space-between }
 .file-head .eyebrow { color:var(--gold); font-size:12px }
 #dismiss { padding:6px 12px; background:none; font-size:13px; min-height:38px }
@@ -67,37 +34,7 @@
 .choices button { flex:1; padding:7px 3px }
 #file .feedback { color:#f2ce8d; font-size:14px }
 #file .feedback:empty { display:none }
-@media (max-width:1000px) {
-  .night .shell { padding:0 14px }
-  .night .control-card { padding:11px }
-  .night .dpad { grid-template-columns:repeat(3,56px) }
-}
-@media (max-width:740px) {
-  .night .shell { padding:0 11px }
-  .night .masthead { height:52px }
-  .night .masthead nav { gap:8px }
-  .night .edition,.mission .eyebrow { display:none }
-  .night .switch-mode { padding:4px 6px }
-  .mission { padding:10px 0 8px; gap:6px }
-  .mission h1 { font-size:21px; letter-spacing:.03em }
-  .mission button { font-size:12px; padding:5px 9px; min-height:40px }
-  #count { font-size:13px; margin-left:4px }
-  #objective { font-size:13px; padding:7px 9px; margin-bottom:9px; min-height:56px }
-  #prompts { padding:6px 8px }
-  #route { font-size:12px }
-  #nearby:empty { display:none }
-  .night .workspace { gap:9px }
-  .night .control-card .card-title { display:none }
-  .night .dpad { grid-template-columns:repeat(3,1fr); flex:1.12 }
-  .night .dpad button { min-height:49px }
-  .night .controls { gap:10px }
-  .night .inspect-actions { flex:1 }
-  .night .inspect-actions p { font-size:11px; line-height:1.55 }
-  .night #inspectButton { padding:8px 5px; min-height:43px }
-  .night .map-card { grid-template-columns:1fr 42%; gap:4px }
-  .night .map-legend { flex-wrap:wrap; justify-content:start; margin:0; font-size:11px }
-  .night .map-card .card-title { flex-wrap:wrap; gap:5px }
-  .night .field-note { display:block }
+@media(max-width:740px){
   #file { padding:14px }
   #file h2 { font-size:20px }
   #file p { font-size:14px }
@@ -105,25 +42,4 @@
   #file .keys button,.ticket { padding:8px; font-size:13px }
   .keys span,.ticket span { font-size:12px }
   .choices { gap:5px; font-size:13px }
-}
-@media (max-width:365px) {
-  .switch-mode { font-size:11px; padding:5px }
-  .mission h1 { font-size:17px }
-  .mission button { padding:4px 6px }
-  .night .dpad { gap:3px }
-  .night .dpad small { font-size:9px }
-}
-@media (min-width:1001px) and (max-height:930px) {
-  .night:not(.ui-hidden) .shell { max-width:clamp(1000px,calc(200svh - 492px),1220px) }
-  .night .masthead { height:47px }
-  .night .mission { padding:7px 0 }
-  .night .mission .eyebrow { display:none }
-  .night .mission h1 { font-size:22px }
-  .night #objective { padding-block:4px; margin-bottom:9px }
-  .night .control-card .card-title { display:none }
-  .night .field-note { padding:11px }
-  .night .field-note p { margin-top:5px }
-  .night .map-card { padding:12px }
-  .night .map-card #map { width:90%; margin:auto }
-  .night .rail { gap:8px }
 }

@@ -1,0 +1,71 @@
+#items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#items button,.vacant{display:grid;justify-items:center;align-content:center;background:#111e27;border:1px solid #394d59;min-height:84px;padding:4px 1px 7px;gap:1px;min-width:0;border-radius:5px}
+#items .vacant{background:#14212b;border:1px dashed #384954}
+.vacant:before{content:'';width:6px;height:6px;border:1px solid #3b4b56;transform:rotate(45deg)}
+#items button:hover,#items .held{background:#2d4046;border-color:var(--gold)}
+#items button span{font-size:11px;color:#edebdf}
+#items svg{width:55px;height:51px;filter:drop-shadow(0 3px 3px #0006)}
+#inHand{font-size:14px;padding:6px 13px;color:var(--gold);background:#393732;border-block:1px solid #8e744c}
+#putAway{font-size:13px;min-height:34px;padding:4px 9px;background:none;border-color:#aa905e}
+#bagDialog{width:min(670px,95vw);padding:20px;max-height:93dvh;max-width:none;overscroll-behavior:contain;border:1px solid #8e805f;border-radius:8px;background:var(--panel);color:var(--ink);box-shadow:0 18px 68px #0008}
+#bagDialog::backdrop{background:#060f17d9;backdrop-filter:blur(4px)}
+#bagDialog h2{font-size:16px;color:var(--gold)}
+#tray{display:grid;gap:12px;margin:16px 0;text-align:center}
+#tray.pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#tray section{background:radial-gradient(ellipse at center,#263a43,#101d26);border:1px solid #30454e;border-radius:5px;padding:15px}
+#tray h3{font:600 22px/1.5 "Yu Mincho",serif;letter-spacing:.1em}
+#tray section>p{line-height:1.8;color:#cfdbdb;font-size:14px}
+#tray button{margin-top:12px;font-size:13px;padding:6px 16px}
+.itemArt{display:grid;align-items:center;min-height:150px;margin:12px 0}
+.itemArt>svg{width:160px;filter:drop-shadow(0 10px 9px #0006);margin:auto}
+.itemArt .ticket,.reverse{width:min(100%,265px);margin:auto}
+.itemArt .ticket{padding:20px;transform:rotate(-2deg)}
+.reverse{background:#e7dbbd;font:600 16px/1.9 "Yu Mincho",serif;color:#4e4536;padding:24px 12px;transform:rotate(-2deg);box-shadow:0 6px 10px #0004}
+.reverse b{display:block;color:#823827;letter-spacing:.06em}
+.reverse b:last-of-type{border-bottom:1px solid #bda986;padding-bottom:6px;margin-bottom:6px}
+.print-photo svg{display:block;width:100%;height:auto}
+#itemActions{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px}
+#itemActions p{width:100%;text-align:center}
+#itemActions button{padding:9px 19px}
+#itemActions button:first-of-type{background:var(--gold);color:#15232d}
+.plate{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:14% repeat(3,1fr);aspect-ratio:6/7;width:min(210px,100%);margin:auto;background:#b69761;color:#302719;padding:6px 10px 12px;clip-path:polygon(0 0,90% 0,100% 9%,100% 100%,0 100%)}
+.plate strong{grid-column:1/-1;font-size:14px;align-self:center}
+.plate span{display:grid;place-items:center;font:600 26px Georgia,serif}
+.plate.sheet{background:#ebdfc5}
+.plate.sheet span{border:1px solid #948572}
+.plate .window{margin:11%;background:#15232a;box-shadow:inset 1px 2px 3px #241c15aa}
+.plate.overlay .window{background:#ebdfc5}
+#dial{display:grid;grid-template-columns:1fr auto;gap:12px}
+#dial input{min-width:0;font:24px monospace;text-align:center;letter-spacing:.3em;background:#0f1c21;color:var(--gold);border:1px solid #69818c}
+#dial p{grid-column:1/-1}
+@media(max-width:1000px){#inventory{padding:11px}#items{gap:4px}#items button span{font-size:10px}}
+@media(max-width:820px){
+  #inventory .card-title{margin-bottom:7px}
+  #items{grid-template-columns:repeat(6,minmax(0,1fr))}
+  #items button,.vacant{min-height:76px}
+}
+@media(max-width:620px){
+  #items{grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:5px}
+  #items button{min-height:69px;padding:4px 1px}
+  #items svg{height:42px;width:46px}
+  #items .vacant{display:none}
+  #items button span{font-size:11px}
+  #bagDialog{padding:13px}#tray{gap:8px}
+  #tray.pair{grid-template-columns:1fr}
+  #tray section{padding:10px}#tray h3{font-size:18px}
+  #tray.pair .itemArt{min-height:0;margin:7px 0}
+  .pair .itemArt>svg{width:82px}
+  #tray.pair section>p{font-size:12px}
+  #tray.pair button{padding:4px 13px;margin-top:5px;min-height:36px}
+  .pair .plate{width:126px;padding:3px 6px 8px}
+  .pair .plate strong{font-size:11px}
+  .pair .plate span{font-size:19px}
+  .reverse{font-size:14px;padding:12px}
+  #itemActions button{padding:8px 12px;font-size:13px}
+  #closeBag{padding:4px 7px;font-size:12px;white-space:nowrap}
+  #bagDialog h2{font-size:14px}
+}
+@media(min-width:360px) and (max-width:620px){
+  #items:has(button:nth-child(5)){grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+  #items:has(button:nth-child(5)) button span{font-size:10px}
+}

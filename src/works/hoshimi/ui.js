@@ -102,7 +102,14 @@ export function attach({getEngine,investigate,save,render,doMove}){
     if(m.form==='exit'){getEngine().advance();getEngine().inspect(false);save();end();return;}
     show('星見駅　／　'+times[trip.phase],m.title,m.text);
     if(docs[m.form])body.innerHTML=card(m.form)+'<small>写真をカメラに記録した。</small>';
-    if(m.form==='cart'&&trip.phase%2===0){
+    if(m.form==='cart'&&trip.phase%2===0&&!trip.unlocked&&getEngine().owns('cart_key')){
+      button(body,'角鍵を差し込む',()=>{
+        resume();
+        const cart=getEngine().visibleTargets().find(o=>o.target.id==='cart');
+        if(cart&&getEngine().equip('cart_key'))investigate(cart.point);
+      },'unlock');
+    }
+    if(m.form==='cart'&&trip.phase%2===0&&trip.unlocked){
       for(const x of [1,2,3])if(x!==trip.cart)button(body,names[x]+'まで押す',()=>action(e=>{e.push(x);if(!state().flags.muted)play();}),'push'+x);
     }
     if(m.form==='bench')button(body,'ここで待つ',wait);
@@ -176,10 +183,15 @@ export function attach({getEngine,investigate,save,render,doMove}){
     else if(f.finished&&!ending&&!file.open)end();
   }
   setInterval(()=>{
-    if(document.hidden||file.open||!$('resetConfirm').hidden||!$('help').hidden)return;
+    if(document.hidden||file.open||$('bagDialog').open||!$('resetConfirm').hidden||!$('help').hidden)return;
     const e=getEngine(),old=e.state.trip.left;
     if(e.tick()){if(!state().flags.muted)play();render();}
     if(old!==e.state.trip.left){clock();save();}
   },1000);
-  return {refresh,paint,map,reset(){ending=false;}};
+  return {refresh,paint,map,album,
+    itemView(item) {
+      if(item.id==='photo')return '<div class="print-photo">'+photograph(state().flags.finished)+'</div>';
+      if(docs[item.id])return card(item.id);
+    },
+    reset(){ending=false;}};
 }

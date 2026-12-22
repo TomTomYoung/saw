@@ -1,5 +1,5 @@
 import { FACES, VECTORS } from './geometry.js';
-export const EVENTS = ['pointerenter', 'pointermove', 'pointerleave', 'pointerdown', 'pointerup', 'click', 'contextmenu'];
+export const EVENTS = ['pointerenter', 'pointermove', 'pointerleave', 'pointerdown', 'pointerup', 'click', 'contextmenu', 'use'];
 const passive = new Set(['pointerenter', 'pointermove', 'pointerleave', 'pointerdown', 'pointerup']);
 const object = v => Boolean(v) && typeof v === 'object' && !Array.isArray(v);
 const id = v => typeof v === 'string' && /^[a-z][a-z0-9_]*$/.test(v) && !['constructor', 'prototype', '__proto__'].includes(v);
@@ -17,6 +17,20 @@ export function validateWorld(w, {customScene = false} = {}) {
   const condition = c => c === undefined || object(c) && Object.entries(c).every(([k, v]) => Object.hasOwn(w.flags ?? {}, k) && typeof v === 'boolean');
   if (!customScene) for (const material of ['wall', 'floor', 'ceiling']) if (!asset(w.materials?.[material]?.url) || !rect(w.materials?.[material]?.rect)) fail(`material: ${material}`);
   if (!Array.isArray(w.targets)) return [...errors, 'targets must be an array'];
+  const paper = p => object(p) && id(p.set) && typeof p.title === 'string' &&
+    (p.windows === undefined
+      ? Array.isArray(p.matrix) && p.matrix.length === 3 && p.matrix.every(row => typeof row === 'string' && row.length === 3)
+      : p.matrix === undefined && Array.isArray(p.windows) && p.windows.length === 3 && p.windows.every(row => [0,1,2].includes(row)));
+  const items = new Map();
+  if (w.items !== undefined && !Array.isArray(w.items)) fail('items must be an array');
+  for (const i of Array.isArray(w.items) ? w.items : []) {
+    if (!object(i) || !id(i.id) || items.has(i.id) || !i.name || typeof i.name !== 'string' ||
+        i.paper !== undefined && !paper(i.paper) ||
+        ['text','back','icon'].some(k => i[k] !== undefined && typeof i[k] !== 'string') ||
+        ['tool','initial'].some(k => i[k] !== undefined && typeof i[k] !== 'boolean') ||
+        i.flag !== undefined && (i.initial || !id(i.flag) || !Object.hasOwn(w.flags ?? {}, i.flag))) fail('invalid item');
+    else items.set(i.id, i);
+  }
   const ids = new Set();
   for (const t of w.targets) {
     if (!object(t)) { fail('target must be an object'); continue; }
@@ -42,6 +56,8 @@ export function validateWorld(w, {customScene = false} = {}) {
         if (!object(h) || !id(h.id) || handlerIds.has(h.id)) { fail(`${t.id}: handler id`); continue; }
         handlerIds.add(h.id);
         if (!condition(h.when) || h.once !== undefined && typeof h.once !== 'boolean' || h.stop !== undefined && typeof h.stop !== 'boolean') fail(`${t.id}/${h.id}: handler options`);
+        if ((type === 'use' ? !items.get(h.item)?.tool : h.item !== undefined) ||
+            h.requires !== undefined && !items.has(h.requires)) fail(t.id + ': unknown item');
         if (passive.has(type) && h.once) fail(`${t.id}/${h.id}: passive events cannot be once`);
         if (!Array.isArray(h.actions) || h.actions.length > 64) { fail(`${t.id}/${h.id}: actions (max 64)`); continue; }
         for (const a of h.actions) {
@@ -49,8 +65,11 @@ export function validateWorld(w, {customScene = false} = {}) {
           if (passive.has(type) && a.op !== 'hint') fail(`${t.id}: passive events only accept hint`);
           switch (a.op) {
             case 'hint': case 'message':
-              if (a.form!==undefined && (a.op!=='message' || !['slip','order','return','depart'].includes(a.form))) fail(t.id+': unknown form');
+              if (a.form!==undefined && (a.op!=='message' || !['slip','order','return','depart','dial'].includes(a.form))) fail(t.id+': unknown form');
               if (typeof a.text !== 'string' || !a.text || a.title !== undefined && typeof a.title !== 'string') fail(`${t.id}: text`); break;
+            case 'item.give':
+              if (!items.has(a.item) || items.get(a.item).flag || items.get(a.item).initial) fail(t.id + ': invalid pickup');
+              break;
             case 'flag.set': case 'flag.toggle': if (!Object.hasOwn(w.flags ?? {}, a.key) || a.op === 'flag.set' && typeof a.value !== 'boolean') fail(`${t.id}: flag`); break;
             case 'appearance.set': {
               const target = w.targets.find(t => t?.id === a.target);
@@ -83,9 +102,13 @@ export function restoreState(world, raw) {
   if (Object.keys(s.flags).length !== Object.keys(world.flags).length || Object.keys(world.flags).some(k => !Object.hasOwn(s.flags, k)) || Object.entries(s.flags).some(([k,v]) => !Object.hasOwn(world.flags, k) || typeof v !== 'boolean')) throw new Error('保存データのフラグが不正です。');
   for (const [key, value] of Object.entries(s.enabled)) if (!world.targets.some(t => t.id === key) || typeof value !== 'boolean') throw new Error('保存データの調査対象が不正です。');
   for (const [key, value] of Object.entries(s.appearances)) if (!world.targets.some(t => t.id === key && Object.hasOwn(t.art, value))) throw new Error('保存データの外観が不正です。');
+  const inventory = s.inventory === undefined ? [] : s.inventory;
+  if (!Array.isArray(inventory) || new Set(inventory).size !== inventory.length ||
+      inventory.some(key => !world.items?.some(i => i.id === key && !i.flag && !i.initial)))
+    throw new Error('保存データの所持品が不正です。');
   const once = new Set(world.targets.flatMap(t => Object.entries(t.events).flatMap(([type, hs]) => hs.filter(h => h.once).map(h => `${t.id}/${type}/${h.id}`))));
   if (!Array.isArray(s.done) || s.done.some(k => !once.has(k))) throw new Error('保存データのイベント履歴が不正です。');
   if (!Array.isArray(s.seen) || s.seen.length > 4096 || s.seen.some(k => typeof k !== 'string' || !/^\d+,\d+$/.test(k) || world.tiles[+k.split(',')[1]]?.[+k.split(',')[0]] === undefined)) throw new Error('保存データの地図が不正です。');
   if (!Array.isArray(s.log) || s.log.length > 40 || s.log.some(t => typeof t !== 'string' || t.length > 5000)) throw new Error('保存データの記録が不正です。');
-  return { version: 1, world: world.id, location: { x: loc.x, y: loc.y, facing: loc.facing }, mode: 'explore', flags: { ...s.flags }, enabled: { ...s.enabled }, appearances: { ...s.appearances }, seen: [...new Set(s.seen)], done: [...new Set(s.done)], log: [...s.log] };
+  return { version: 1, inventory, world: world.id, location: { x: loc.x, y: loc.y, facing: loc.facing }, mode: 'explore', flags: { ...s.flags }, enabled: { ...s.enabled }, appearances: { ...s.appearances }, seen: [...new Set(s.seen)], done: [...new Set(s.done)], log: [...s.log] };
 }

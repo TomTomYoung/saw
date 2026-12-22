@@ -5,7 +5,7 @@ export const names=['','西','中央','東'];
 export const times=['23:40','23:43','23:45','23:49','23:52','23:56'];
 export const limit=35;
 export const intro='明日、星見駅は取り壊される。祖父の形見のカメラで、最後に一枚撮っておこう。\n\nシャッターを切った。顔を上げたとき、廃駅に明かりが灯っていた。線路の向こう、改札の先にだけ、見覚えのある町の信号が見える。';
-const fresh=()=>({phase:0,cart:1,lap:1,left:limit});
+const fresh=()=>({phase:0,cart:1,unlocked:false,lap:1,left:limit});
 export function doors({phase,cart},x){
   const freight=phase===1||(phase===5&&x!==2);
   const passengers=phase===3||(phase===5&&x!==1);
@@ -18,7 +18,13 @@ export function restore(state,raw){
     (p.y<=2&&!doors({phase,cart},p.y===1?3:p.x).near)||
     (p.y===1&&phase!==5)||(f.finished&&(p.y!==1||p.x!==2||p.facing!=='north')))
     throw Error('停車位置が正しくありません。');
-  return {...state,trip:{phase,cart,lap,left}};
+  // Before the key existed a cart already moved away from the west was usable.
+  const legacy=raw.trip.unlocked===undefined;
+  const unlocked=legacy ? cart!==1 : raw.trip.unlocked;
+  if(legacy&&unlocked&&!state.inventory.includes('cart_key'))state.inventory.push('cart_key');
+  if(typeof unlocked!=='boolean'||(unlocked&&!state.inventory.includes('cart_key'))||(!unlocked&&cart!==1))
+    throw Error('台車の錠前の状態が不正です。');
+  return {...state,trip:{phase,cart,unlocked,lap,left}};
 }
 // Each rectangle is expressed in the same 800 x 400 plane as the scene.
 export function objects(state){
@@ -37,6 +43,7 @@ export function objects(state){
   }
   if(y===3&&facing==='south')put('enter',['','西の荷扱所','海辺のベンチ','東の詰所'][x],200,75,400,260);
   if(y===4&&facing==='south'){
+    if(x===1&&!state.inventory.includes('cart_key'))put('square_key','真鍮の角鍵',595,72,105,148);
     if(x===1)put('manifest','発送控',240,60,320,257);
     if(x===2)put('bench','ベンチ',170,175,460,170);
     if(x===3)put('timetable','望遠鏡',186,82,430,234);
@@ -53,7 +60,16 @@ export class StationEngine extends EscapeEngine {
     const v=this.visibleTargets().find(({rect:[l,t,w,h]})=>point.x*800>=l&&point.x*800<=l+w&&point.y*400>=t&&point.y*400<=t+h);
     return v?{target:v.target,u:point.x,v:point.y}:null;
   }
-  emit(type,target){
+  emit(type,target,meta){
+    if(type==='use'){
+      const {trip,location:p,flags}=this.state;
+      if(meta.item!=='cart_key'||!this.owns(meta.item)||target.id!=='cart'||trip.phase%2||
+        p.y!==3||p.x!==trip.cart||p.facing!=='north'||this.busy||flags.finished)return false;
+      const text=trip.unlocked?'錠前はもう開いている。':'角鍵を回すと、荷台の錠前が外れた。';
+      trip.unlocked=true;
+      this.queue.push({op:'message',form:'cart',title:'台車',text});
+      this.pump();return true;
+    }
     if(type!=='click'||this.state.flags.finished)return false;
     const {trip,flags,location:{x}}=this.state;
     const {near,far}=doors(trip,x);
@@ -61,13 +77,15 @@ export class StationEngine extends EscapeEngine {
       view:['','時計の下に、風で舞い上がった切符が一枚。','改札の向こうで信号が青に変わった。線路は一本。跨線橋も地下道も見当たらない。','丸い赤いポストだ。足元の黒い台座に、潮が白くこびりついている。'][x],
       train:near?'手前の引き戸が開いている。敷居には二本の擦り傷がある。':far?'向こうで扉が開く音がした。こちらには、取っ手もない。':'車両の横腹には「荷」の文字。引き戸は閉まっている。',
       pedal:trip.cart===x?'前輪の下で板が沈んでいる。すぐ脇の白い灯が眩しい。':'小さな板が床から浮いている。すぐ脇の灯は消えている。',
-      cart:trip.phase%2?'停車中は車輪に留め金が掛かっている。':'荷台には古い車輪の跡が二本。取っ手を持ち上げると、軽く動いた。',
+      square_key:'発送控の脇の釘に、真鍮の角鍵が掛かっていた。革紐ごと外してポケットに入れた。',
+      cart:trip.phase%2?'停車中は車輪に留め金が掛かっている。':!trip.unlocked?'押しても動かない。取っ手に四角い鍵穴と、荷扱所の焼き印。':'荷台には古い車輪の跡が二本。取っ手を持ち上げると、軽く動いた。',
       manifest:'油染みのある発送控。最後の二行だけは、まだインクが乾いていない。',
       timetable:'レンズの向こう、待合室の壁に時刻表がある。',
       bench:'潮風に混じって、遠くからレールの響きが伝わってくる。',
       inside:far?'戸口の向こうで、改札鋏が鳴っている。':'鉄板の向こうで足音がする。左右の車両に通じる戸もない。',
       exit:'改札をくぐった瞬間、シャッターの音の続きがした。\n\n目の前には錆びた線路。古い写真の端に、見覚えのある靴先が少しだけ写っている。\n\n今日、私が履いてきた靴だ。'
     };
+    if(target.id==='square_key')this.give('cart_key');
     if(target.id==='enter'){this.inspect(false);return this.move('forward');}
     if(['manifest','timetable'].includes(target.id))flags[target.id]=true;
     if(target.id==='pedal')flags.wheel=true;
@@ -99,7 +117,7 @@ export class StationEngine extends EscapeEngine {
   }
   push(x){
     const {location:p,trip}=this.state;
-    if(![1,2,3].includes(x)||p.y!==3||p.x!==trip.cart||p.facing!=='north'||trip.phase%2||this.busy||this.state.flags.finished)return false;
+    if(!trip.unlocked||![1,2,3].includes(x)||p.y!==3||p.x!==trip.cart||p.facing!=='north'||trip.phase%2||this.busy||this.state.flags.finished)return false;
     const last=trip.cart;
     if(last===x)return false;
     trip.cart=x;p.x=x;this.state.flags.wheel=true;
@@ -111,7 +129,7 @@ export class StationEngine extends EscapeEngine {
     if(this.busy||flags.finished||p.y<3)return false;
     this.inspect(false);
     if(t.phase===5){
-      this.state.trip={...fresh(),lap:t.lap+1};this.state.location={...this.world.start};
+      this.state.trip={...fresh(),unlocked:t.unlocked,lap:t.lap+1};this.state.location={...this.world.start};
       this.reveal();this.note('零時の鐘。腕時計は23時40分に戻った。カメラの写真は残っている。');
     }else{
       t.phase++;t.left=limit;

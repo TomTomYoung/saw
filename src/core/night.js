@@ -24,6 +24,11 @@ export function nightWorld(base) {
   world.id = 'night_shift';
   world.flags = {...Object.fromEntries(cards.map(c=>[c.id,false])), power:false, posted:false,
     solved:false, answered:false, finished:false, alone:false, together:false};
+  world.items = [
+    {id:'badge',name:'母の名札',initial:true,icon:'badge',text:'安全ピンの針が少し曲がっている。裏に何か彫ってある。',back:'母の字の横に、子どもの私が刻んだ二本の矢印。'},
+    ...cards.map(c=>({id:c.id,name:c.mark+'の巡回票',icon:'slip',flag:c.id,tool:true,
+      mark:c.mark,place:c.place,time:timeLabel(cards,c),text:'旧館　夜間巡回票　／　'+c.zone,back:c.line}))
+  ];
   const target = id=>world.targets.find(t=>t.id===id);
   for (const c of cards) {
     const t = target(c.id);
@@ -54,10 +59,12 @@ export function nightWorld(base) {
     event('file',{...all,power:true},message('管理室の集票機','夜勤は18時から翌朝まで。巡回の早い順に四枚を差し込む。','order')),
     event('empty',{},message('管理室の鉄扉','集票口が四つ。東西の事務室と倉庫に、まだ巡回票が残っている。'))
   ]};
+  door.events.use = cards.map(c=>({...door.events.click.find(h=>h.id==='file'),
+    id:c.id,item:c.id,when:{...all,power:true,solved:false}}));
   target('intercom').events = {click:[
     event('child',{answered:true},message('内線','もう誰も出ない。背中で子どもが寝息を立てている。')),
-    event('ring',{solved:true},message('受話器の向こう','「おかあさん、迎えに来て。帰りのしるし、押して」\n子どもの頃の私の声だ。母はいつも、巡回を終えた場所から逆に、四つの絵を押してくれた。','return')),
-    event('on',{power:true},message('内線','幼い頃、母の当直の夜にはここで迎えを待っていた。母は帰り際、巡回票の絵を最後から順に押してくれた。')),
+    event('ring',{solved:true},message('受話器の向こう','「おかあさん、迎えに来て。帰りのしるし、押して」\n子どもの頃の私の声だ。ダイヤルに並んだ絵に見覚えがある。母の名札の裏にも、小さな傷があった。','return')),
+    event('on',{power:true},message('内線','幼い頃、母の当直の夜にはここで迎えを待っていた。母の名札の裏に、二人だけの帰り道を彫った。')),
     event('off',{},message('内線','受話器は冷たい。隣の配電盤の表示灯も消えている。'))
   ]};
   return world;

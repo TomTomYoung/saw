@@ -4,6 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#151b19"><title>SAW — 旧館探索</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="src/items.css">
   <link rel="stylesheet" href="src/night.css">
   <link rel="stylesheet" href="src/library.css">
   <link rel="stylesheet" href="src/works/hoshimi/style.css">
@@ -16,10 +17,10 @@
     <div class="lib-note">このブラウザーに作品ごとの進行を保存します。<a href="doc/">制作資料</a></div>
   </main>
   <div class="shell" hidden>
-    <header class="masthead"><div class="identity"><span class="wordmark">SAW<span class="brand-dot">.</span></span><span class="edition">FREE EXPLORATION<br><span>旧館探索 / 自由探索</span></span></div><nav><a id="chooseWork" href="?">← 作品選択</a><a href="doc/">仕様書</a><button id="helpButton" aria-expanded="false">操作方法 <span>?</span></button></nav></header>
-    <section id="help" class="help" hidden><p>矢印キー / W・A・S・D：前後移動・左右旋回。Shift＋←→ / A・D、またはQ・E：横移動。</p><p>詳細調査：Iキー、または「詳細調べる」。カーソルを合わせて左クリックで調査。右クリックは対応設備の補足調査。Escで探索へ戻ります。文章表示中はEnter / Space / 「閉じる」で続きを表示します。</p><p>H：操作パネル表示切替。F2：開発情報。タッチ操作にも対応しています。探索位置と設備状態はこのブラウザーへ自動保存されます。</p></section>
+    <header class="masthead"><div class="identity"><span class="wordmark">SAW<span class="brand-dot">.</span></span><span class="edition">旧館探索</span></div><nav><a id="chooseWork" href="?">作品選択</a><a href="doc/">仕様書</a><button id="helpButton" aria-expanded="false">操作方法 <span>?</span></button></nav></header>
+    <section id="help" class="help" hidden><p>アイテムを選ぶと、裏面を調べたり、二つを並べたりできます。道具は「手に持つ」で選び、景色の中の設備か、画面下の対象名を押して使います。「しまう」で選択を解除します。</p><p>矢印キー / W・A・S・D：前後移動・左右旋回。Shift＋←→ / A・D、またはQ・E：横移動。</p><p>詳細調査：Iキー、または「詳細調べる」。カーソルを合わせて左クリックで調査。右クリックは対応設備の補足調査。Escで探索へ戻ります。文章表示中はEnter / Space / 「閉じる」で続きを表示します。</p><p>H：操作パネル表示切替。F2：開発情報。タッチ操作にも対応しています。探索位置と設備状態はこのブラウザーへ自動保存されます。</p></section>
     <main>
-      <div class="floor-heading"><div><span class="eyebrow">ABANDONED OFFICE BUILDING</span><h1>旧館 <span>第一層</span></h1></div><a class="switch-mode" id="caseLink" href="?case=night">脱出編「最後の当直」へ →</a></div>
+      <div class="floor-heading"><div><span class="eyebrow">自由探索</span><h1>旧館探索</h1></div><a class="switch-mode" id="caseLink" href="?case=night">脱出編「最後の当直」へ →</a></div>
       <section id="shift" hidden>
         <div class="mission">
           <div><span class="eyebrow">NIGHT SHIFT　 /　 01</span><h1>最後の当直</h1></div>
@@ -40,21 +41,30 @@
             <div class="scene-bottom"><span id="sceneInstruction">矢印キーで移動・旋回</span><button id="exitInspect" hidden>探索へ戻る <kbd>Esc</kbd></button></div>
             <section id="message" class="message" role="dialog" aria-modal="true" aria-labelledby="messageTitle" aria-describedby="messageText" hidden><span class="eyebrow">OBSERVATION</span><h2 id="messageTitle"></h2><p id="messageText"></p><button id="advance">閉じる <span>↵</span></button></section>
           </div>
+          <div id="inHand" hidden><span id="handName"></span><button id="putAway">しまう</button></div>
           <div id="prompts" hidden><span id="route" aria-live="polite"></span><div id="nearby"></div></div>
           <div id="hint" class="hint" role="status" aria-live="polite">ビルの周囲を探索できます。</div>
         </section>
         <aside class="rail panels">
+          <section id="inventory">
+            <div class="card-title"><h2><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 8V5Q8 3 10 3H14Q16 3 16 5V8M6 8V20M18 8V20"/><rect x="2" y="8" width="20" height="12" rx="2"/></svg>アイテム</h2><span id="itemCount"></span></div>
+            <div id="items"></div>
+          </section>
           <section class="map-card"><div class="card-title"><h2>フロアマップ</h2><span>01 / F</span></div><canvas id="map" width="260" height="240" aria-label="歩いた場所と現在地を示す地図"></canvas><div class="map-legend"><span><i></i>現在地</span><span>未踏区画は探索で表示</span></div></section>
           <section class="field-note"><span class="eyebrow">FIELD NOTE</span><p>低い天井。剥がれた塗装。<br>静かなビルに、古い設備だけが残っています。</p><div class="note-rule"></div><span class="small">歩く → 向きを変える → 詳細調べる</span></section>
         </aside>
-        <section class="control-card panels"><div class="card-title"><h2>探索操作</h2><span id="controlState">MOVE</span></div><div class="controls"><div class="dpad"><button data-move="strafe_left" title="左へ横移動 Q / Shift＋←">⇤<small>横移動</small></button><button data-move="forward">↑<small>前へ</small></button><button data-move="strafe_right" title="右へ横移動 E / Shift＋→">⇥<small>横移動</small></button><button data-move="left">↶<small>左を向く</small></button><button data-move="back">↓<small>後ろへ</small></button><button data-move="right">↷<small>右を向く</small></button></div><div class="inspect-actions"><button id="inspectButton" class="primary">詳細調べる <kbd>I</kbd></button><p id="inspectHelp">画面の中の設備を<br>カーソルで調べます。</p><details id="targetList"><summary>キーボードで調査箇所を選ぶ</summary><div id="accessibleTargets"></div></details></div></div></section>
-        <section class="record-card panels"><div class="card-title"><h2>探索記録</h2><span>LOG</span></div><ol id="log"></ol><div class="save-line"><span id="saveStatus">保存待機</span><button id="resetButton">最初から探索</button></div><div id="resetConfirm" hidden><p>探索位置と設備の状態を初期化しますか？</p><button id="resetYes">初期化する</button><button id="resetNo">やめる</button></div></section>
+        <section class="control-card panels"><div class="card-title"><h2>探索操作</h2><span id="controlState">MOVE</span></div><div class="controls"><div class="dpad"><button data-move="strafe_left" title="左へ横移動 Q / Shift＋←"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5V19M21 12H7M13 6L7 12L13 18"/></svg><small>横移動</small></button><button data-move="forward"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V3M5 10L12 3L19 10"/></svg><small>前へ</small></button><button data-move="strafe_right" title="右へ横移動 E / Shift＋→"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 5V19M3 12H17M11 6L17 12L11 18"/></svg><small>横移動</small></button><button data-move="left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 20V14Q20 7 13 7H4M9 2L4 7L9 12"/></svg><small>左を向く</small></button><button data-move="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3V21M5 14L12 21L19 14"/></svg><small>後ろへ</small></button><button data-move="right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V14Q4 7 11 7H20M15 2L20 7L15 12"/></svg><small>右を向く</small></button></div><div class="inspect-actions"><button id="inspectButton" class="primary">詳細調べる <kbd>I</kbd></button><p id="inspectHelp">画面の中の設備を<br>カーソルで調べます。</p><details id="targetList"><summary>キーボードで調査箇所を選ぶ</summary><div id="accessibleTargets"></div></details></div></div></section>
+        <section class="record-card panels"><div class="card-title"><h2>探索記録</h2><span>LOG</span></div><ol id="log"></ol><div class="save-line"><span id="saveStatus">保存待機</span><button id="resetButton">最初から探索</button></div><div id="resetConfirm" hidden><p>この作品の探索位置と設備、アイテムを初期化しますか？</p><button id="resetYes">初期化する</button><button id="resetNo">やめる</button></div></section>
       </div>
       <section id="debug" hidden><h2>開発情報 / F2</h2><pre id="debugText"></pre></section>
       <p id="fatal" role="alert" hidden></p>
     </main>
     <footer><span>SAW / FREE EXPLORATION</span><span>自由に館内を歩けます。謎を解いて退館するには「最後の当直」へ。</span></footer>
   </div>
+  <dialog id="bagDialog" aria-labelledby="bagTitle">
+    <div class="file-head"><h2 id="bagTitle">アイテム</h2><button id="closeBag">閉じる ×</button></div>
+    <div id="tray"></div><div id="itemActions"></div>
+  </dialog>
   <dialog id="file" aria-labelledby="fileTitle">
     <div class="file-head"><span class="eyebrow" id="fileTag"></span><button id="dismiss">閉じる ×</button></div>
     <h2 id="fileTitle" tabindex="-1"></h2>

@@ -1,3 +1,4 @@
+import {checkDanchi} from './danchi-smoke.mjs';
 import {checkSky} from './sora-smoke.mjs';
 import {checkItems} from './items-smoke.mjs';
 import {checkWorks} from './works-smoke.mjs';
@@ -55,6 +56,7 @@ try{
   await checkItems(browser,url,out);
   await checkNight(browser,url,out);
   await checkWorks(browser,new URL('.',url).href,out);
+  await checkDanchi(browser,new URL('.',url).href,out);
   await checkSky(browser,new URL('.',url).href,out);
   assert.deepEqual(errors,[]);console.log('Browser checks passed: rendering, navigation, pointer events, modal guards, save/reload, keyboard targets, strafe, touch and 3 viewport sizes.');
 }finally{await browser?.close();await new Promise(resolve=>server.close(resolve));}

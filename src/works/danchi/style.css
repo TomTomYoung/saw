@@ -1,0 +1,54 @@
+.estate-cover{width:100%;height:300%;position:absolute;inset:0;object-fit:cover}
+@media(min-width:1081px){.shelf:has(.estate-cover){grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}}
+@media(max-width:650px){.estate-cover{height:354%;top:-9%}}
+.estate{
+  --panel:#172e32;--line:#37555a;--gold:#ffd098;
+  background:radial-gradient(ellipse at 32% 0,#20434c,transparent 62%),#101c23
+}
+.estate .mission{padding:10px 0}
+.estate #objective{background:#203638;margin-top:7px}
+.estate #route{font-size:13px;color:#d6dccd}
+.estate #file{width:min(575px,94vw);border-color:#899b84}
+.estate .file-head{gap:6px}
+.estate #fileBody{grid-template-columns:minmax(0,1fr)}
+.estate .apt-strip{display:flex;align-items:center;gap:10px;font-variant-numeric:tabular-nums}
+.estate #localTime{font-size:20px;color:#ffe3bd;letter-spacing:.06em}
+.estate #round{color:#b0cbc7;margin-right:auto}
+.estate #pace{min-width:68px;padding:4px 10px}
+.estate #useDrug{background:#215852;border-color:#729e94;min-width:125px}
+.estate.invisible #useDrug{opacity:1;background:#a5e6d1;color:#0c302f;font-weight:700}
+.estate .apt-meter{height:4px;background:#273a42;margin-top:6px}
+.estate .apt-meter i{display:block;height:100%;background:#84e4ca}
+.estate .apt-live{position:sticky;top:0;z-index:2;line-height:2;background:var(--panel);color:#bde0d2;font-size:13px;font-variant-numeric:tabular-nums}
+.estate .estate-picture{display:block;width:100%;height:auto;border-radius:4px;background:#10222b}
+.estate .apt-row,.estate .apt-dials{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.estate .apt-row button{flex:1;padding:6px 4px}
+.estate .apt-note{color:#e9e2ca;background:#10252a;padding:11px 15px;white-space:pre-line;border-left:2px solid #87ab9e}
+.estate .apt-warn{color:#f0c499}
+.estate .apt-warn:empty{display:none}
+.estate .apt-grid{display:grid;grid-template-columns:1.25fr 1fr;gap:13px;align-items:center}
+.estate .apt-map{width:100%;height:auto;border-radius:4px}
+.estate .apt-places{display:grid;gap:4px;grid-template-columns:1fr 1fr}
+.estate #file .apt-places button{font-size:13px;padding:5px;line-height:1.4}
+.estate .apt-locals{display:grid;gap:4px;font-size:13px}
+.estate .apt-locals div{display:flex;justify-content:space-between;gap:6px;border-bottom:1px solid #ffffff19}
+.estate .apt-proof{display:flex;justify-content:center;gap:10px;width:100%;color:#2b3b3d;margin:auto}
+.estate .apt-proof div{background:#e9e6d7;padding:4px;max-width:180px;text-align:center;font-size:12px;flex:1}
+.estate .apt-proof svg{display:block;width:100%;height:auto;background:#aebdb6}
+.estate .apt-dials select{flex:auto;min-width:0;padding:10px 4px;border:1px solid #768e85;border-radius:3px;font:inherit;color:#f2eddf;background:#1c4044}
+@media(max-width:650px){
+  .estate .apt-strip{gap:6px;font-size:12px}
+  .estate #localTime{font-size:15px;letter-spacing:.02em}
+  .estate #pace{min-width:42px;padding:4px 5px}
+  .estate #useDrug{min-width:83px;padding:4px}
+  .estate .apt-grid{grid-template-columns:1fr;gap:6px}
+  .estate .apt-map{width:min(245px,100%);margin:auto}
+  .estate #file .apt-places button{min-height:36px}
+  .estate .apt-dials{gap:3px}
+  .estate .apt-note{padding:8px 10px}
+  .estate .apt-live{font-size:12px}
+  .estate .apt-proof{gap:6px}
+}
+@media(max-width:360px){.estate #localTime{font-size:13px}.estate .apt-strip{gap:4px}.estate .apt-dials select{padding:8px 0}}
+.estate .apt-water{cursor:crosshair;touch-action:manipulation}
+.estate #useDrug{transition:none}

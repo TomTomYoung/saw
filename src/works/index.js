@@ -1,3 +1,4 @@
+import {danchi} from './danchi/index.js';
 import {sora} from './sora/index.js';
 import {BuildingEngine,buildFree} from './building.js';
 // Register each work once. A plain JSON world needs no JS adapter.
@@ -6,6 +7,7 @@ import {attachNight} from '../night-ui.js';
 import {hoshimi} from './hoshimi/index.js';
 
 export const works = [
+  danchi,
   sora,
   hoshimi,
   {id:'night', name:'最後の当直', category:'短編脱出', motif:'moon', subtitle:'旧館・夜間勤務',

@@ -26,9 +26,20 @@ export async function checkWorks(browser,base,out) {
   await tap('[data-work=hoshimi]');await ready();
   await p.locator('#file').waitFor();await shot('opening');
   await tap('#dismiss');await shot('station');
-  for(const width of [320,375,768,1280]){
-    await p.setViewportSize({width,height:800});
+  for(const width of [320,375,768,1000,1001,1920,1366,1280]){
+    await p.setViewportSize({width,height:width===1366?768:800});
     assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'station '+width);
+    const positions=await p.locator('.dpad button').evaluateAll(buttons=>buttons.map(b=>{
+      const {x,y}=b.getBoundingClientRect();
+      return [b.dataset.move,x,y];
+    }));
+    const xs=[...new Set(positions.map(b=>b[1]))].sort((a,b)=>a-b);
+    const ys=[...new Set(positions.map(b=>b[2]))].sort((a,b)=>a-b);
+    assert.deepEqual(positions.map(([id,x,y])=>[id,xs.indexOf(x),ys.indexOf(y)]),[
+      ['strafe_left',0,0],['forward',1,0],['strafe_right',2,0],
+      ['left',0,1],['back',1,1],['right',2,1]
+    ],'direction pad '+width);
+    if(width===1366)assert(await p.locator('.dpad').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight),'second row visible');
     if(width===375)await shot('phone');
   }
   await move('strafe_left');await target('turn');await move('forward');

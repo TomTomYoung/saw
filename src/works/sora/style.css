@@ -1,0 +1,72 @@
+body.sky{
+ --bg:#0d2330;--panel:#173444;--line:#3d6374;--muted:#b8d1d9;--gold:#ffd38a;
+ background:radial-gradient(ellipse at 35% 0,#255368,transparent 70%),var(--bg)
+}
+.sky button:not(.primary,.gold,.held,.vacant,#items button,.ropes button):enabled{border-color:#497386}
+.sky #objective{background:#31708338;border-color:#ebc57e}
+.sky #file{background:#132e40;width:min(560px,94vw);border-color:#dab47d}
+.sky #fileText:empty{display:none}
+.sky #fileBody small{color:#bdcdd4}
+.sky .sky-page{margin:0;padding:16px 18px;background:#f8e6bd;color:#403521;border-radius:3px;font:600 16px/1.9 "Yu Mincho",serif}
+.sky-paths{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.sky-paths button{padding:7px 2px;font-size:14px}
+.sky-paths button:nth-child(1){grid-area:1/2}
+.sky-paths button:nth-child(2){grid-area:2/3}
+.sky-paths button:nth-child(3){grid-area:3/2}
+.sky-paths button:nth-child(4){grid-area:2/1}
+.sky-paths button:last-child{grid-area:2/2;color:var(--gold)}
+.crest{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:14px}
+.crest svg{height:22px;width:22px}
+.crest small{font:500 12px/1.35 sans-serif}
+.crest.c0{color:#70dbf3}.crest.c1{color:#e4ca98}.crest.c2{color:#ffa06b}.crest.c3{color:#d4c3ff}
+.sky #fileBody .crest small{color:inherit}
+.starprint{display:block;background:radial-gradient(ellipse at right bottom,#244958,#0b1d30 80%);width:min(230px,100%);margin:auto;border-radius:5px}
+.windrose{display:grid;grid-template-columns:repeat(3,1fr);width:min(226px,100%);aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(#153640 0 24px,#bfa36f55 25px 26px),#102838;border:4px double #d6b06b;margin:auto;align-items:center;position:relative}
+.windrose:before{content:'✦';position:absolute;inset:0;display:grid;place-items:center;color:#ffc86d;font-size:42px}
+.windrose>div{display:grid;text-align:center;z-index:1;gap:1px}
+.windrose>div b{font:600 12px/1.35 sans-serif}
+.windrose>div:nth-child(1){grid-area:1/2}
+.windrose>div:nth-child(2){grid-area:2/3}
+.windrose>div:nth-child(3){grid-area:3/2}
+.windrose>div:nth-child(4){grid-area:2/1}
+.vanes,.ropes,.records,.music-choices,.matching{display:flex;gap:9px;align-items:center}
+.vanes button,.ropes button,.records button,.music-choices button{padding:10px 3px;flex:1;min-width:0}
+.vanes button{display:grid;justify-items:center;gap:6px;font-size:13px}
+.pointer{width:min(62px,100%);aspect-ratio:1;transition:transform .19s ease;fill:#ffd17d}
+.pointer circle{fill:#0e202d;stroke:#9d8c65;stroke-width:1.5}
+.pointer path+path{fill:#93b8c5}
+.records button{font-size:13px;display:grid;gap:6px;padding:5px}
+.sky #fileBody .records button[aria-pressed=true]{border:1px solid #ffc469;color:#ffd18b;background:#7457314a}
+.matching{justify-content:center}
+.matching .starprint{width:39%;margin:0;transition:transform .28s ease}
+.reverse-stars{transform:rotate(180deg)}
+.sky .matching button{font-size:13px;padding:6px 11px}
+.duet{display:grid;gap:5px}
+.staff{display:grid;grid-template-columns:24px repeat(6,minmax(0,1fr));gap:4px;align-items:stretch;text-align:center}
+.staff b{align-self:center}
+.beat{background:#0a202c;min-height:56px;display:grid;place-items:center;border-radius:4px;color:#708692;border:1px solid #3e626e}
+.beat.ringing{background:#644e29;border-color:#ffd68e;box-shadow:0 0 9px #f9b64755}
+.played .beat{background:#2b4150;border-color:#927648}
+.ropes button{border-color:#9f805a;background:linear-gradient(#423934,#292d36)}
+.ropes button:enabled:hover{background:#5c4833}
+.ropes .crest svg{width:30px;height:30px}
+.music-choices button{font-size:13px;padding:6px}
+.music-choices .gold{flex:1.65}
+.record-view .starprint{margin-bottom:12px}
+.record-view .staff{grid-template-columns:16px repeat(6,minmax(0,1fr));gap:2px}
+.record-view .crest svg{width:17px;height:17px}
+.record-view .crest small{font-size:10px}
+@media(max-width:520px){
+ .vanes,.ropes,.records,.music-choices,.matching{gap:5px}
+ .sky .mission button{font-size:12px;padding:5px 6px}
+ .staff{grid-template-columns:17px repeat(6,minmax(0,1fr));gap:3px}
+ .crest svg{width:18px;height:18px}
+ .crest small{font-size:11px}
+ .beat{min-height:50px}
+ .sky-paths button{font-size:12px}
+ .music-choices button{font-size:12px;padding:5px 2px}
+ #fileBody .music-choices .gold{flex:1.8}
+ .records button{font-size:12px;padding:3px}
+ .vanes button{font-size:12px}
+ .sky #fileBody{gap:9px}
+}

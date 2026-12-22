@@ -14,31 +14,16 @@ function button(parent,label,fn,id){
   if(id)b.dataset.target=id;
   parent.append(b);return b;
 }
-function chime(){
-  let ctx;
-  return (high=false)=>{
-    if(!window.AudioContext)return;
-    try{
-      ctx??=new AudioContext();
-      if(ctx.state==='suspended')ctx.resume().catch(()=>{});
-      for(const [i,n] of (high?[523,659,784]:[370,277]).entries()){
-        const o=ctx.createOscillator(),a=ctx.createGain(),t=ctx.currentTime+i*.18;
-        o.type='sine';o.frequency.value=n;a.gain.setValueAtTime(.001,t);a.gain.linearRampToValueAtTime(.075,t+.025);a.gain.exponentialRampToValueAtTime(.0001,t+.75);
-        o.connect(a);a.connect(ctx.destination);o.start(t);o.stop(t+.8);
-      }
-    }catch{/* Audio is optional. */}
-  };
-}
-export function attach({getEngine,investigate,save,render,doMove}){
+export function attach({audio,getEngine,investigate,save,render,doMove}){
   const el=q=>document.querySelector(q),state=()=>getEngine().state;
-  const file=$('file'),body=$('fileBody'),play=chime();
+  const file=$('file'),body=$('fileBody'),play=audio.chime;
   let shot=0,ending=false;
   document.body.classList.add('night','station');
   document.title='向こうの改札 ｜ 星見鉄道';
   el('.edition').textContent='星見鉄道';
   el('.floor-heading').hidden=true;
   $('shift').hidden=$('prompts').hidden=false;
-  $('shift').innerHTML='<div class="mission"><div><span class="eyebrow">星見鉄道　／　短編脱出</span><h1>向こうの改札</h1></div><button id="album">カメラ</button><button id="wait"></button></div><div class="railtime"><strong id="time"></strong><span id="phase"></span><span id="remaining"></span><button id="pace"></button><button id="sound"></button></div>';
+  $('shift').innerHTML='<div class="mission"><div><span class="eyebrow">星見鉄道　／　短編脱出</span><h1>向こうの改札</h1></div><button id="album">カメラ</button><button id="wait"></button></div><div class="railtime"><strong id="time"></strong><span id="phase"></span><span id="remaining"></span><button id="pace"></button></div>';
   el('.map-card h2').textContent='星見駅';
   el('.map-card .card-title span').textContent='構内図';
   el('.map-legend').textContent='▲ 現在地　　● 台車';
@@ -96,7 +81,7 @@ export function attach({getEngine,investigate,save,render,doMove}){
     if(e.message)e.advance();
     e.inspect(false);fn(e);render();save();
   }
-  const wait=()=>action(e=>{if(e.wait()&&!state().flags.muted)play(state().trip.phase%2===1);});
+  const wait=()=>action(e=>{if(e.wait())play(state().trip.phase%2===1);});
   function message(m){
     const {trip}=state();
     if(m.form==='exit'){getEngine().advance();getEngine().inspect(false);save();end();return;}
@@ -110,7 +95,7 @@ export function attach({getEngine,investigate,save,render,doMove}){
       },'unlock');
     }
     if(m.form==='cart'&&trip.phase%2===0&&trip.unlocked){
-      for(const x of [1,2,3])if(x!==trip.cart)button(body,names[x]+'まで押す',()=>action(e=>{e.push(x);if(!state().flags.muted)play();}),'push'+x);
+      for(const x of [1,2,3])if(x!==trip.cart)button(body,names[x]+'まで押す',()=>action(e=>{e.push(x);play();}),'push'+x);
     }
     if(m.form==='bench')button(body,'ここで待つ',wait);
     if(m.form==='train'&&doors(trip,state().location.x).near)button(body,'車内へ進む',()=>action(e=>e.move('forward')));
@@ -143,7 +128,6 @@ export function attach({getEngine,investigate,save,render,doMove}){
   $('album').onclick=album;
   $('wait').onclick=wait;
   $('pace').onclick=()=>{const f=state().flags;f.relaxed=!f.relaxed;render({scene:false});save();};
-  $('sound').onclick=()=>{const f=state().flags;f.muted=!f.muted;if(!f.muted)play(true);render({scene:false});save();};
   function clock(){
     const {trip,location,flags}=state();
     $('remaining').textContent=trip.phase===5&&location.y>1&&!flags.relaxed?'発車まで '+trip.left+'秒':'';
@@ -157,8 +141,6 @@ export function attach({getEngine,investigate,save,render,doMove}){
     $('wait').textContent=p.y===1?'駅舎に到着':stop?'発車を見送る':'次の列車を待つ';
     $('pace').textContent=f.relaxed?'時間制限なし':'時間制限あり';
     $('pace').setAttribute('aria-pressed',String(f.relaxed));
-    $('sound').textContent=f.muted?'音なし':'音あり';
-    $('sound').setAttribute('aria-pressed',String(!f.muted));
     clock();
     const area=$('nearby');area.replaceChildren();
     const surroundings=p.y===3&&p.facing==='north'&&stop
@@ -183,9 +165,9 @@ export function attach({getEngine,investigate,save,render,doMove}){
     else if(f.finished&&!ending&&!file.open)end();
   }
   setInterval(()=>{
-    if(document.hidden||file.open||$('bagDialog').open||!$('resetConfirm').hidden||!$('help').hidden)return;
+    if(document.hidden||document.querySelector('dialog[open]')||!$('resetConfirm').hidden||!$('help').hidden)return;
     const e=getEngine(),old=e.state.trip.left;
-    if(e.tick()){if(!state().flags.muted)play();render();}
+    if(e.tick()){play();render();}
     if(old!==e.state.trip.left){clock();save();}
   },1000);
   return {refresh,paint,map,album,

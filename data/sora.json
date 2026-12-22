@@ -1,0 +1,21 @@
+{
+  "schemaVersion":1, "id":"sora_isle", "name":"空鯨の島",
+  "tiles":["#####","##.##","#...#","##.##","#####"],
+  "start":{"x":2,"y":3,"facing":"south"},
+  "zones":[
+    {"rect":[2,1,1,1],"name":"北の鐘楼"},
+    {"rect":[1,2,1,1],"name":"西の風車小屋"},
+    {"rect":[2,2,1,1],"name":"風の四つ辻"},
+    {"rect":[3,2,1,1],"name":"東の楽器工房"},
+    {"rect":[2,3,1,1],"name":"南の桟橋"}
+  ],
+  "flags":{"started":false,"traced":false,"recorded":false,"compass":false,"wind":false,"disc":false,"finished":false},
+  "items":[
+    {"id":"shell","icon":"shell","name":"音貝","initial":true,"tool":true,"text":"師匠から譲られた貝。歌い手に口を向けると、最初の六拍を内側に刻む。","back":"貝の縁には六つの溝。音のない溝も一拍ぶんだ。"},
+    {"id":"stars","icon":"stars","name":"星の写し","flag":"traced","text":"仔の胸びれの星。大きな金の星は二つある。","back":"親子の星は、大きさこそ違えど、同じ形に並ぶ。"},
+    {"id":"child","icon":"shell","name":"仔の歌","flag":"recorded","text":"音貝が拾った六拍。波の音だけが残ったところもある。"},
+    {"id":"rose","icon":"rose","name":"方位盤の拓本","flag":"compass","text":"四つ辻の石畳から写し取った、四つの風の紋章。","back":"北の風が吹くとき、風見鳥は北を向く。"},
+    {"id":"mother","icon":"disc","name":"工房の音盤","flag":"disc","text":"雲を渡る母鯨の声。外周には一頭ごとに違う星の刻印がある。","back":"工房貸出品。ほかの音盤と交換できます。"}
+  ],
+  "targets":[]
+}

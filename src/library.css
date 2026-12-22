@@ -1,23 +1,24 @@
 [hidden]{display:none!important}
 .browsing{background:radial-gradient(ellipse at 65% 0,#223947 0%,#101d27 56%,#0b1219);min-height:100vh;color:#f9f4e6}
-#library{width:min(1140px,94%);margin:0 auto;padding:34px 10px 56px}
+#library{width:min(1340px,96%);margin:0 auto;padding:34px 10px 56px}
 #library header,#library .play-work,#library .lib-note{display:flex;align-items:center;justify-content:space-between}
 #library header{padding:0 0 20px;border-bottom:1px solid #536466}
 #library header small,#library .info small{color:#e0bd7d;font-size:12px;letter-spacing:.1em}
 #library header .wordmark{font-size:35px;letter-spacing:.06em;color:#f6f2de}
 #library h1{margin:44px 0 22px;letter-spacing:.12em;font:600 30px/1.4 "Yu Mincho","Noto Serif CJK JP",serif}
-.shelf{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.shelf{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
 .shelf a{min-width:0;border:1px solid #364c5b;display:flex;flex-direction:column;background:#182731;color:inherit;overflow:hidden;border-radius:4px;text-decoration:none;box-shadow:0 16px 50px #0002;transition:transform .22s}
 .shelf a:hover,.shelf a:focus-visible{transform:translateY(-4px);border-color:#f4cf87;color:#fff}
-.poster{position:relative;background:#10212b;aspect-ratio:600/340}
+.poster{position:relative;background:#10212b;overflow:hidden;aspect-ratio:600/340}
 .poster svg{display:block;width:100%;height:100%;position:absolute;inset:0}
 .poster span{position:absolute;left:14px;top:13px;color:#fff1d1;background:#102028da;padding:4px 10px;font:600 14px/1.6 monospace;border:1px solid #ead3a760;letter-spacing:.12em;border-radius:3px}
-#library .info{flex:auto;display:flex;flex-direction:column;padding:23px 24px 14px}
-#library .info h2{font:600 27px/1.5 "Yu Mincho","Noto Serif CJK JP",serif;letter-spacing:.06em;margin:6px 0 11px;color:#fff7df}
+#library .info{flex:auto;display:flex;flex-direction:column;padding:19px 18px 14px}
+#library .info h2{font:600 clamp(21px,1.86vw,27px)/1.5 "Yu Mincho","Noto Serif CJK JP",serif;letter-spacing:.06em;margin:6px 0 11px;color:#fff7df}
 #library .info p{font-size:14px;line-height:1.95;color:#ccd7d6;margin:0 0 22px}
 #library .play-work{border-top:1px solid #3b5257;margin-top:auto;color:#ffe0a5;padding:13px 0 1px;font-size:15px}
 .play-work b{font:normal 25px/1.2 sans-serif}
 .lib-note{font-size:13px;margin:24px 0;color:#a8bfbf;line-height:1.8;gap:10px;flex-wrap:wrap}
 .lib-note a{color:#c6d8d7}
-@media(max-width:900px){.shelf{gap:10px}#library .info{padding:14px}}
-@media(max-width:740px){.shelf{grid-template-columns:1fr;gap:20px}#library{max-width:510px;padding:18px 6px}#library h1{font-size:24px;margin:20px 0 16px}#library header{padding-bottom:13px}#library .info{padding:16px 19px}#library .info h2{font-size:23px}.poster{aspect-ratio:2.35;overflow:hidden}.poster svg{height:130%;top:-12%}#library .info p{margin-bottom:14px}}
+.sky-cover{width:100%;height:300%;position:absolute;inset:0;object-fit:cover}
+@media(max-width:1080px){.shelf{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}#library .info{padding:14px}}
+@media(max-width:650px){.sky-cover{height:355%;top:-9%}.shelf{grid-template-columns:1fr;gap:20px}#library{max-width:510px;padding:18px 6px}#library h1{font-size:24px;margin:20px 0 16px}#library header{padding-bottom:13px}#library .info{padding:16px 19px}#library .info h2{font-size:23px}.poster{aspect-ratio:2.35;overflow:hidden}.poster svg{height:130%;top:-12%}#library .info p{margin-bottom:14px}}

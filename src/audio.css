@@ -1,0 +1,16 @@
+#musicButton{min-height:35px;white-space:nowrap;background:transparent;padding:4px 10px;color:var(--gold)}
+#audioSettings{width:min(365px,94vw);border:1px solid #827554;background:var(--panel);border-radius:8px;padding:20px;color:var(--ink)}
+#audioSettings::backdrop{background:#040f18c9;backdrop-filter:blur(3px)}
+#audioSettings label{display:grid;grid-template-columns:51px 1fr 48px;gap:10px;align-items:center;margin:15px 0}
+#audioSettings output{text-align:right;font-variant-numeric:tabular-nums}
+#audioSettings input{width:100%;accent-color:var(--gold);min-height:32px;margin:0}
+#audioSettings #track{color:var(--gold);font:600 21px/1.45 "Yu Mincho",serif;margin:14px 0 0}
+#audioState{color:var(--muted);font-size:12px}
+#muteAll{width:100%}
+@media(max-width:580px){
+ .masthead nav{gap:7px}#musicButton{font-size:12px;padding:4px 6px}
+}
+@media(max-width:370px){
+ .masthead nav{gap:5px}#musicButton{font-size:11px;padding:4px}
+ .masthead .wordmark{font-size:20px}
+}

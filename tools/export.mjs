@@ -15,6 +15,7 @@ async function image(file){
 for(const w of works){
   const src=maps[w.map]??=JSON.parse(await read(w.map));
   const world=w.build?w.build(structuredClone(src)):src;
+  for(const file of w.images??[])await image(file);
   for(const a of Object.values(world.materials||{}))await image(a.url);
   for(const t of world.targets)for(const file of Object.values(t.art))await image(file);
 }

@@ -28,7 +28,8 @@ export function inventoryUI(getEngine,render,adapter){
       const note=node('div',null,'reverse');
       if(i.icon==='badge')note.append(node('b','行き　○ → ○ → ○ → ○'),node('b','帰り　○ ← ○ ← ○ ← ○'));
       note.append(node('p',i.back));art.append(note);
-    }else if(custom)art.innerHTML=custom;
+    }else if(custom instanceof Node)art.append(custom);
+    else if(custom)art.innerHTML=custom;
     else if(i.paper)art.append(paper(i.paper));
     else if(i.icon==='slip'){
       const slip=node('div',null,'ticket');

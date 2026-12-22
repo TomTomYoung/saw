@@ -1,0 +1,75 @@
+import assert from 'node:assert/strict';
+export async function checkSky(browser,url,out){
+  const context=await browser.newContext({viewport:{width:375,height:812},isMobile:true,hasTouch:true,locale:'ja-JP'});
+  const p=await context.newPage(),errors=[];
+  p.setDefaultTimeout(6000);
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('response',r=>{if(r.status()>=400)errors.push(r.url());});
+  await p.addInitScript(()=>{
+    const osc=AudioContext.prototype.createOscillator;
+    window.notesStarted=0;
+    AudioContext.prototype.createOscillator=function(){window.notesStarted++;return osc.call(this);};
+  });
+  const tap=selector=>p.locator(selector).tap();
+  const press=id=>tap('[data-sky="'+id+'"]');
+  const close=()=>tap('#dismiss');
+  const go=async id=>{await tap('#signpost');await press(id);};
+  const ready=()=>p.waitForFunction(()=>window.saw?.engine);
+  const photo=name=>p.screenshot({path:new URL('sora-'+name+'.png',out).pathname});
+  await p.goto(url);
+  await tap('[data-work=sora]');await ready();
+  assert.equal(await p.evaluate(()=>window.notesStarted),0);
+  await press('settings');
+  await p.waitForFunction(()=>window.notesStarted>0);
+  await p.locator('#musicLevel').fill('23');
+  await p.locator('#effectLevel').fill('50');await tap('#muteAll');
+  await tap('#audioClose');await press('begin');
+  await p.waitForFunction(()=>{
+    const g=document.querySelector('#dungeon').getContext('2d');
+    return g.getImageData(400,200,1,1).data[3]>0;
+  });
+  for(const width of [320,375,768,1024,1366]){
+    await p.setViewportSize({width,height:850});
+    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'sky '+width);
+    const rows=await p.locator('.dpad button').evaluateAll(buttons=>new Set(buttons.map(b=>b.offsetTop)).size);
+    assert.equal(rows,2);
+  }
+  await photo('pier');await p.setViewportSize({width:375,height:812});
+  await press('whale');await press('trace');await close();
+  await tap('[data-item=shell]');await tap('#equip');
+  const box=await p.locator('#dungeon').boundingBox();
+  await p.touchscreen.tap(box.x+box.width*.5,box.y+box.height*.4);
+  assert.match(await p.innerText('#fileTitle'),/仔の歌/);
+  await p.locator('#file .ringing').first().waitFor();await close();
+  await tap('[data-move=back]');await press('rose');await close();
+  await go('go3');await press('organ');await press('lever');
+  assert.match(await p.innerText('.feedback'),/漏れ/);
+  for(let i=0;i<4;i++)for(let n=0;n<[3,2,1,2][i];n++)await press('vane'+i);
+  await press('lever');await close();
+  await go('go1');await press('player');await press('disc1');
+  await press('rotate');await press('sample');await photo('records');await press('borrow');
+  await tap('[data-item=child]');await tap('#compareItems');await tap('#pair-mother');
+  assert.equal(await p.locator('#tray .staff').count(),2);await tap('#closeBag');
+  await go('go0');await press('bells');
+  for(const n of [0,0,0,0,0,0])await press('key'+n);
+  await press('send');assert.match(await p.innerText('.feedback'),/かみ合わない/);
+  await press('clear');await press('key1');await press('key2');
+  await p.reload();await ready();
+  assert.equal(await p.innerText('#musicButton'),'音なし');
+  await tap('#musicButton');
+  assert.equal(await p.inputValue('#musicLevel'),'23');assert.equal(await p.inputValue('#effectLevel'),'50');
+  await tap('#audioClose');await press('bells');
+  assert.equal(await p.locator('.played .crest').count(),2);
+  for(const n of [0,2,3,1])await press('key'+n);
+  await photo('bells');await press('send');assert.match(await p.innerText('#fileTitle'),/七つ目/);
+  await press('watch');await p.reload();await ready();
+  assert.equal(await p.evaluate(()=>saw.engine.state.flags.finished),true);
+  await press('end');await close();await tap('#resetButton');await tap('#resetYes');await press('begin');
+  assert.equal(await p.locator('#items button').count(),1);
+  await tap('#chooseWork');await tap('[data-work=free]');await ready();
+  assert.equal(await p.innerText('#musicButton'),'音なし');await tap('#musicButton');
+  await tap('#muteAll');await p.waitForFunction(()=>window.notesStarted>0);
+  assert.match(await p.innerText('#track'),/午後/);
+  assert.deepEqual(errors,[]);await context.close();
+  console.log('Cloud song: sound, mute, wind, recording, record comparison, bell input, ending and reset passed.');
+}

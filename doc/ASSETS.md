@@ -44,10 +44,13 @@ node tools/create-fixtures.mjs
 
 ## 空鯨の島
 
-この作品用に生成した九つの風景を、三枚の WebP 画像に収録しています。各画像には上から順に三つの背景を縦に並べています。Web 版と単体版の両方が同じ画像を使います。
+この作品用に作成した WebP 画像を Web 版と単体版で共用します。背景のうち実際に使う部分を art.js で指定しています。
 
-- assets/sora/visits.webp は鐘楼への道、風車小屋、楽器工房です。
-- assets/sora/whales.webp は南の桟橋、四つ辻、夕景です。
-- assets/sora/heights.webp は四つの鐘、送風機、雲海です。
+- assets/sora/visits.webp は塔への道と風車小屋に使用します。
+- assets/sora/whales.webp は四つ辻と親子の朝焼けに使用します。
+- assets/sora/heights.webp は鐘と雲海に使用します。
+- assets/sora/tower.webp は昼と宵の観測塔、星図室に使用します。
+- assets/sora/nocturne.webp は昼と宵の仔鯨、月明かりの成鯨に使用します。
+- assets/sora/horizons.webp は北から時計回りに八方位を並べた昼の遠景です。
 
-プレイヤーが照合する星の配置、風の紋章、音の記録はゲームの判定データを使い、SVG と HTML で表示します。
+星図の線、恒星、鯨の光、羅針盤、観測時の飛行は座標をもとに SVG で描画します。端末側で動きを減らす設定を有効にすると、発見時に静止画を表示します。

@@ -3,19 +3,20 @@
   "tiles":["#####","##.##","#...#","##.##","#####"],
   "start":{"x":2,"y":3,"facing":"south"},
   "zones":[
-    {"rect":[2,1,1,1],"name":"北の鐘楼"},
+    {"rect":[2,1,1,1],"name":"北の観測塔"},
     {"rect":[1,2,1,1],"name":"西の風車小屋"},
     {"rect":[2,2,1,1],"name":"風の四つ辻"},
-    {"rect":[3,2,1,1],"name":"東の楽器工房"},
+    {"rect":[3,2,1,1],"name":"東の星図室"},
     {"rect":[2,3,1,1],"name":"南の桟橋"}
   ],
-  "flags":{"started":false,"traced":false,"recorded":false,"compass":false,"wind":false,"disc":false,"finished":false},
+  "flags":{"started":false,"recorded":false,"charted":false,"logged":false,"sighted":false,"finished":false},
   "items":[
-    {"id":"shell","icon":"shell","name":"音貝","initial":true,"tool":true,"text":"師匠から譲られた貝。歌い手に口を向けると、最初の六拍を内側に刻む。","back":"貝の縁には六つの溝。音のない溝も一拍ぶんだ。"},
-    {"id":"stars","icon":"stars","name":"星の写し","flag":"traced","text":"仔の胸びれの星。大きな金の星は二つある。","back":"親子の星は、大きさこそ違えど、同じ形に並ぶ。"},
-    {"id":"child","icon":"shell","name":"仔の歌","flag":"recorded","text":"音貝が拾った六拍。波の音だけが残ったところもある。"},
-    {"id":"rose","icon":"rose","name":"方位盤の拓本","flag":"compass","text":"四つ辻の石畳から写し取った、四つの風の紋章。","back":"北の風が吹くとき、風見鳥は北を向く。"},
-    {"id":"mother","icon":"disc","name":"工房の音盤","flag":"disc","text":"雲を渡る母鯨の声。外周には一頭ごとに違う星の刻印がある。","back":"工房貸出品。ほかの音盤と交換できます。"}
+    {"id":"shell","icon":"shell","name":"音貝","initial":true,"tool":true,"text":"口を音のする方へ向けると、内側の細い溝に声が残る。","back":"潮風でくすんだ真鍮の縁に、観測塔の印がある。"},
+    {"id":"compass","icon":"rose","name":"羅針盤","initial":true,"tool":true,"text":"観測塔の望遠鏡に取り付ける。金の留め針を動かせば、夜になっても同じ方角へ戻れる。"},
+    {"id":"child","icon":"shell","name":"仔の声","flag":"recorded","text":"仔は短くひと声鳴き、誰かの声を待つ。続いて、ふた声。"},
+    {"id":"atlas","icon":"stars","name":"宵の星図","flag":"charted","tool":true,"text":"島から見える八つの星座。望遠鏡の枠と同じ縮尺で、宵の空が描かれている。","back":"星図師の走り書き　「星を一つ、描き忘れたと思ったら、翌晩にはちゃんとそこにあった。あの晩だけ、星の手前を何かが通ったのだ」"},
+    {"id":"voices","icon":"ledger","name":"集音記録","flag":"logged","text":"塔の集音筒で昼に拾った声。桟橋の仔が鳴き始めたところを、最初の拍にそろえた。"},
+    {"id":"plates","icon":"photo","name":"観測乾板","flag":"sighted","text":"同じ方角を少しの間をおいて二度写した。星の手前を、黒い鯨が泳いでいる。"}
   ],
   "targets":[]
 }

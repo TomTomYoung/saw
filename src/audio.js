@@ -13,6 +13,18 @@ export function soundDesk(work,legacyMute=false){
   const button=$('musicButton'),dialog=$('audioSettings');
   $('track').textContent=song.title;
   let ctx,music,effect,duck,part,loopStart,index=0,timer,failed=false;
+  let evening=false;
+  // Change timbre on the next notes, leaving the player's volume and the bar intact.
+  function arrange(value){
+    if(evening===value)return;
+    evening=value;$('track').textContent=song.title+(evening?'　／　宵の演奏':'');
+  }
+  function instrument(event){
+    if(!evening)return event;
+    if(event.voice==='reed')return {...event,voice:'glass',duration:event.duration+1.4,level:event.level*.76};
+    if(event.voice==='harp')return {...event,voice:'felt',level:event.level*.73};
+    return {...event,level:event.level*.74};
+  }
   function gain(node,v){node.gain.setTargetAtTime(v,ctx.currentTime,.025);}
   function apply(){
     if(music){
@@ -35,7 +47,7 @@ export function soundDesk(work,legacyMute=false){
     const until=ctx.currentTime+.55;
     while(loopStart+song.events[index].at<until){
       const event=song.events[index++],at=loopStart+event.at;
-      if(at>=ctx.currentTime-.05&&options.music&&!options.muted)tone(ctx,music,event,Math.max(at,ctx.currentTime));
+      if(at>=ctx.currentTime-.05&&options.music&&!options.muted)tone(ctx,music,instrument(event),Math.max(at,ctx.currentTime));
       if(index===song.events.length){index=0;loopStart+=song.seconds;}
     }
   }
@@ -95,5 +107,5 @@ export function soundDesk(work,legacyMute=false){
     clearInterval(timer);if(ctx&&ctx.state!=='closed')ctx.close().catch(()=>{});
   });
   apply();
-  return {phrase,chime,stopPhrase};
+  return {phrase,chime,stopPhrase,arrange};
 }

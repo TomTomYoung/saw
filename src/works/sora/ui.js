@@ -1,7 +1,7 @@
 import {FACES} from '../../core/geometry.js';
-import {intro,places,marks,vanes,calf,stars,discs,pitch,song,sounds,site} from './engine.js';
-import {points,emblem,windRose,constellation,painter,drawMap} from './art.js';
-
+import {intro,places,marks,site} from './engine.js';
+import {atlas,notes as margins,calf,voiceAt,pitch,song,sounds,directions,heading,exposure} from './sky.js';
+import {emblem,painter,drawMap,picture,transit,field,daylight,landmarks,compass} from './art.js';
 const $=id=>document.getElementById(id);
 function el(tag,cls='',text=''){
   const node=document.createElement(tag);node.className=cls;node.textContent=text;return node;
@@ -33,10 +33,10 @@ export function attach({audio,getEngine,investigate,save,render}){
   document.querySelector('.map-legend').textContent='▲ 現在地と向き';
   document.querySelector('footer').textContent='雲海の子守唄　／　空鯨の島　　　進行はこの作品に保存されます。';
   $('prompts').hidden=$('shift').hidden=false;
-  $('shift').innerHTML='<div class="mission"><div><h1>雲海の子守唄</h1></div><button id="journal">鐘守の手帳</button><button id="signpost">道標</button></div><p id="objective"></p>';
+  $('shift').innerHTML='<div class="mission"><div><h1>雲海の子守唄</h1></div><button id="journal">手帳</button><button id="clock"></button><button id="signpost">道標</button></div><p id="objective"></p>';
   $('resetButton').textContent='この作品を最初から';
   $('resetConfirm').querySelector('p').textContent='この島の進行と集めた記録を消しますか？';
-  $('help').prepend(el('p','','「道標」で島の各所へ歩けます。目の前のものは景色の下の名前からも調べられます。音の高さには四つの絵が対応し、消音中も拍に合わせて光ります。'));
+  $('help').prepend(el('p','','「道標」で島を移動できます。昼夜は待つと交替し、何度でも観測できます。塔では羅針盤を動かし、昼の集音筒と夜の望遠鏡を使います。星は直接触れるか、矢印キーで選んで決定します。音の記録は目でも読めます。'));
   let flashes=[];
   function stop(){
     flashes.forEach(clearTimeout);flashes=[];
@@ -52,7 +52,7 @@ export function attach({audio,getEngine,investigate,save,render}){
     });
   }
   function show(title,line,tag='空鯨の島'){
-    stop();
+    stop();file.classList.remove('observatory');
     $('fileTag').textContent=tag;$('fileTitle').textContent=title;$('fileText').textContent=line;
     body.replaceChildren();
     if(!file.open)file.showModal();
@@ -67,134 +67,255 @@ export function attach({audio,getEngine,investigate,save,render}){
   $('dismiss').onclick=close;
   file.oncancel=ev=>{ev.preventDefault();close();};
   $('bagDialog').addEventListener('close',stop);
+  function group(...children){
+    const g=el('div','sky-actions');g.append(...children);return g;
+  }
+  function detail(label,text){
+    const d=el('details');d.append(el('summary','',label),el('p','',text));return d;
+  }
   function opening(){
     state().flags.started=true;
     show('雲海の子守唄',intro,'南の桟橋　／　嵐の翌朝');
-    body.append(action('仔のそばへ',close,'begin','gold'),action('音の設定',()=>$('musicButton').click(),'settings'));
+    body.append(group(action('仔のそばへ',close,'begin','gold'),action('音の設定',()=>$('musicButton').click(),'settings')));
   }
-  function journal(){
-    show('鐘守の手帳','師匠が手帳の表紙に書き残した言葉がある。','革の手帳　／　見返し');
-    body.append(el('blockquote','sky-page','「仔が歌を切るのは、そこが母さんの番だからだ。親子で六拍。どの一拍にも、声はひとつ」'));
-    body.append(el('p','','南の桟橋で親子を見送り、東の工房に母鯨の声を残す。霧で姿が見えない日には、北の鐘楼からその家族の歌を送る。'));
-    const details=el('details');
-    details.append(el('summary','','島の設備について'),el('p','','冬ごもりの前には、西の風車の送風機を止めておく。配管は工房と鐘楼に続いている。風見鳥の印は、四つ辻の方位盤を写したもの。'));
-    body.append(details,action('手帳を閉じる',close,'return'));
+  function travel(i){
+    const e=getEngine();
+    e.equip(null);e.inspect(false);
+    if(site(e.state.location)!==-1)e.travel(-1);
+    if(i!==-1)e.travel(i);
+    close();
   }
   function signpost(){
-    show('風の四つ辻','石畳の道は四つ辻で交わり、島の端まで続いている。','島の道標');
+    show('風の四つ辻','どこへ歩いていこう。','空鯨の島　／　道標');
     const links=el('div','sky-paths');
-    places.forEach((name,i)=>{
-      const b=action(name,()=>{
-        const e=getEngine();
-        if(site(e.state.location)!==-1)e.travel(-1);
-        e.travel(i);close();
-      },'go'+i);
-      links.append(b);
-    });
-    links.append(action('四つ辻',()=>{getEngine().travel(-1);close();},'hub'));
-    body.append(links);
+    places.forEach((name,i)=>links.append(action(name,()=>travel(i),'go'+i)));
+    links.append(action('四つ辻',()=>travel(-1),'hub'));body.append(links);
+  }
+  const phase=s=>s.night?'宵':'昼';
+  const next=s=>s.night?'朝まで待つ':'宵まで待つ';
+  function wait(inScope=false){
+    const e=getEngine();
+    if(!e.wait())return;
+    if(inScope){render();save();scope();}
+    else close();
+    audio.phrase(state().sky.night?[74,69,66]:[62,66,74],.32,'glass');
+  }
+  function clock(){
+    const s=state().sky;
+    show(s.night?'夜明けを待つ':'日暮れを待つ',s.night?'夜が明けると、空鯨は雲の下に戻る。':'日が沈むと、空鯨が雲の上へ出てくる。','島の時計　／　'+s.day+'日目の'+phase(s));
+    body.append(el('p','','観測の記録と留め針は残る。望遠鏡は交替のたびに北へ戻す。'),action(next(s),()=>wait(),'change','gold'));
+  }
+  function journal(){
+    const {sky:s,flags:f}=state();
+    show('鐘守の手帳','春のあいだ、空鯨は何日も島のまわりに滞在する。ここで仔に飛び方を教えるのだ。','南の桟橋　／　見回りの記録');
+    body.append(el('blockquote','sky-page','仔が黙ると、母が歌う。母が黙ると、仔が歌う。二頭で六拍。耳を澄ますと、一頭で歌っているように聞こえる。'));
+    body.append(el('p','','昼は雲の下の声を集音筒で拾う。宵になると、鯨は歌をやめ、真上へ昇る。大人の鯨が昇るころ、親子の歌を塔の鐘で鳴らすと、二頭とも鐘を目がけてやって来る。'));
+    if(f.logged)body.append(voiceBook());
+    if(s.pin>=0)body.append(el('p','','留め針　'+heading(s.pin)+' ・ '+landmarks[s.pin]));
+    if(f.sighted)body.append(el('p','','姿を確かめた鯨　'+s.found.map(d=>heading(d)).join('、')));
+    body.append(detail('島の道具について','南の桟橋で仔の声を音貝に残す。北の観測塔には望遠鏡と集音筒がある。星図は東の星図室で借りられる。風のことなら西の風車番が詳しい。'),action('手帳を閉じる',close));
   }
   function whale(){
-    show('桟橋の小さな客','鳴いては耳を澄ませ、また鳴く。胸びれに、昼間でも消えない星が五つ光っている。','南の桟橋');
-    body.insertAdjacentHTML('beforeend',constellation(stars));
-    body.append(action(state().flags.traced?'星の写しを見る':'手帳に星を写す',()=>{
-      getEngine().trace();save();
-      show('胸びれの星','五つの星の位置を手帳に写した。島の人は、この星の並びで空鯨の家族を見分ける。');
-      body.insertAdjacentHTML('beforeend',constellation(stars));
-      body.append(action('仔のそばへ',whale,'again'));
-    },'trace'),action(state().flags.recorded?'仔の歌を聴く':'音貝を仔に向ける',()=>{
+    const {sky:s,flags:f}=state();
+    show('桟橋の仔',s.night?'すぐそこにいたはずの仔が見えない。星明かりの一つがまばたきをした。ランプを映した、あの仔の目だ。':'仔の黒い腹に、小さな光の粒がいくつも埋まっている。光が強まるたび、仔の体がふわりと浮く。光が弱まると、桟橋の板が顎の重みでぎしりと鳴る。','南の桟橋');
+    body.append(picture(s.night?13:12),action(f.recorded?'仔の声を聴く':'音貝に声を録る',()=>{
       if(getEngine().record()){save();childSong();}
     },'record','gold'));
   }
   function childSong(){
-    show('仔の歌','薄い貝殻が震え、内側の溝に小さな紋が浮かぶ。','南の桟橋　／　音貝');
+    show('仔の声','ひと声。波の音。続いて、ふた声。音貝の溝に、声と一緒に沈黙が刻まれた。','南の桟橋　／　音貝');
     const score=row(calf,'仔');
-    body.append(score,action('聴き直す',()=>listen(calf,score,'reed'),'replay'),action('仔のそばへ',whale,'again'));
+    body.append(score,group(action('聴き直す',()=>listen(calf,score,'reed'),'replay'),action('北の観測塔へ',()=>travel(0),'tower','gold')));
     listen(calf,score,'reed');
   }
-  function rose(){
-    show('四つ辻の方位盤','北を示す針の周りに四つの風の紋章がある。紙を載せ、炭でこすって写した。','風の四つ辻');
-    body.insertAdjacentHTML('beforeend',windRose());
-    body.append(action('拓本をしまう',close,'return','gold'));
+  function mill(){
+    show('風車番の日誌','風車を止めた日の記録に、鯨の絵が添えてある。','西の風車小屋');
+    body.append(el('blockquote','sky-page','朝から風がない。沖で三本、潮が上がった。あの下で昼寝とは、いいご身分だ。\n\n日暮れ。昼に潮を見たところから、まっすぐ三頭が昇った。腹の光が強くなると、あの巨体がふわりと浮く。'));
+    body.append(el('p','','「黒い鯨なら通り過ぎたところだけ空が真っ暗になるはずだと、昔は思ったよ。下から見るとね、あいつの腹も、ちゃんと星空なんだ」'));
+    body.append(action('道標を見る',signpost,'paths'));
   }
-  function organ(){
-    if(state().flags.wind){
-      show('歌う送風機','四本の管が低く鳴り、丘の向こうへ風を送っている。','西の風車小屋');
-      body.append(action('風車を離れる',close));return;
-    }
-    show('風見鳥の送風機','風車は回っているのに、送風機は黙ったままだ。真鍮の台座に「四羽、それぞれの風上を向く」とある。','西の風車小屋');
-    const grid=el('div','vanes'),feedback=el('p','feedback');
-    feedback.setAttribute('role','status');
-    vanes.forEach((mark,i)=>{
-      const b=action('',()=>{getEngine().turn(i);update();feedback.textContent='';save();},'vane'+i);
-      function update(){
-        const dir=state().sky.vanes[i];
-        b.setAttribute('aria-label',marks[mark]+'の風見鳥　'+points[dir]+'向き　右に回す');
-        b.innerHTML=emblem(mark)+'<svg class="pointer" style="transform:rotate('+dir*90+'deg)" viewBox="0 0 60 60" aria-hidden="true"><circle cx="30" cy="30" r="28"/><path d="M30 5L42 40L30 33L18 40Z"/><path d="M30 33L36 51L30 47L24 51Z"/></svg><span>'+points[dir]+'向き</span>';
-      }
-      update();grid.append(b);
-    });
-    body.append(grid,el('small','','風見鳥を押すと、右に四分の一回転します。'));
-    if(state().flags.compass){
-      const clue=el('details');clue.append(el('summary','','方位盤の拓本を広げる'));
-      clue.insertAdjacentHTML('beforeend',windRose());body.append(clue);
-    }
-    body.append(feedback,action('赤いレバーを引く',()=>{
-      if(!getEngine().pumpWind()){
-        feedback.textContent='風が管の継ぎ目から漏れた。風見鳥の向きが合っていないようだ。';return;
-      }
-      save();show('風が通った','ふいごが大きく膨らみ、東の工房から針の擦れる音がした。少し遅れて、北の鐘楼の旗もはためきだした。');
-      audio.phrase([50,57,62,66,69],.19,'harp');
-      body.append(action('外に出る',close,'return','gold'));
-    },'lever','gold'));
+  function chartBook(){
+    const s=state().sky,card=el('div','chart-book');
+    let d=s.dir;
+    const draw=()=>{
+      const sky=el('div','chart-page');
+      sky.innerHTML=field({...s,dir:d},{chart:true});
+      card.replaceChildren(sky,group(action('‹',()=>{d=(d+7)%8;draw();},'prevchart'),
+        el('strong','',heading(d)+'　'+atlas[d].name),action('›',()=>{d=(d+1)%8;draw();},'nextchart')),el('p','margin-note',margins[d]));
+    };
+    draw();return card;
   }
   function book(){
-    show('録音台帳','この春、島を訪れた三頭の母鯨。歌を音盤に刻み、胸びれの星を盤の中央に彫った。','東の楽器工房');
-    body.append(el('blockquote','sky-page','母と仔の星の並びは同じ。泳ぐ向きは違っても、二つの金の星は、いつも白い三つの星を挟んでいる。'),action('台帳を閉じる',close));
+    show('宵の星図','望遠鏡の接眼部にぴたりとはまる、八枚の薄いガラス。星の位置に小さな金の輪が描いてある。','東の星図室');
+    body.append(chartBook(),action(state().flags.charted?'星図をしまう':'星図を借りる',()=>{
+      getEngine().takeAtlas();close();
+    },'take','gold'));
   }
-  function player(selected=Math.max(state().sky.disc,0),rotated=false){
-    if(!state().flags.wind){
-      show('蓄音機','「風力式」と彫られた回転盤。足踏みの蛇腹はなく、太い銅管が西の風車小屋まで伸びている。','東の楽器工房');
-      body.append(action('録音台帳を読む',book,'read'));return;
+  function voiceBook(){
+    const {sky:s,flags:f}=state(),book=el('div','record-view');
+    if(f.recorded)book.append(row(calf,'仔'));
+    for(const d of s.heard){
+      const line=voiceAt(s,d),staff=row(line,'沖');
+      book.append(action('▷　'+heading(d)+'　'+landmarks[d],()=>listen(line,staff,'reed')),staff);
     }
-    show('三枚の音盤','工房に残された母鯨の声。盤の中央には、それぞれ星の印が彫ってある。','東の楽器工房');
-    const shelf=el('div','records');
-    discs.forEach((d,i)=>{
-      const b=action('',()=>player(i,rotated),'disc'+i);
-      b.innerHTML=constellation(d.points)+'<b>'+d.name+'</b>';
-      b.setAttribute('aria-pressed',String(i===selected));shelf.append(b);
+    return book;
+  }
+  function compassCard(){
+    const s=state().sky,card=el('div','compass-card');
+    card.innerHTML=compass(s);card.append(el('b','',heading(s.dir)),el('p','',s.pin<0?'留め針なし':'留め針　'+heading(s.pin)));
+    return card;
+  }
+
+  function scope(overlay=false,play=false){
+    const e=getEngine(),{sky:s,flags:f}=state(),d=s.dir,dark=s.night;
+    const tracking=s.frames.includes(d),found=s.found.includes(d),noted=s.heard.includes(d);
+    const tag='北の観測塔　／　'+s.day+'日目の'+phase(s);
+    show((dark?'望遠鏡':'望遠鏡と集音筒')+'　'+heading(d),'',tag);
+    file.classList.add('observatory');
+    const headingBar=el('div','scope-bearings');
+    const direction=dir=>{e.aim((8+dir)%8);save();scope(overlay);};
+    const dial=el('div','mini-dial');dial.innerHTML=compass(s);
+    const ticks=el('div','sky-ticks');
+    directions.forEach((name,i)=>{
+      const b=action(name,()=>direction(i),'dir'+i);
+      b.setAttribute('aria-label',heading(i)+(i===s.pin?' 留め針':'')+(s.heard.includes(i)?' 集音済み':''));
+      b.setAttribute('aria-pressed',String(i===d));b.classList.toggle('pinned',i===s.pin);
+      b.classList.toggle('logged',s.heard.includes(i));ticks.append(b);
     });
-    body.append(shelf);
-    if(state().flags.traced){
-      const print=el('div','matching');
-      print.innerHTML=constellation(stars);
-      print.firstChild.classList.toggle('reverse-stars',rotated);
-      const turn=action('写しを半回転',()=>{
-        rotated=!rotated;print.firstChild.classList.toggle('reverse-stars',rotated);
-      },'rotate');
-      print.append(turn);body.append(print);
+    headingBar.append(dial,ticks);
+    const lens=el('div','eyepiece');
+    const caption=el('div','scope-caption');
+    caption.append(action('‹',()=>direction(d-1),'ccw'),el('b','',dark&&f.charted?atlas[d].name:dark?'宵の空':landmarks[d]),
+      action('›',()=>direction(d+1),'cw'));
+    const feedback=el('p','feedback');feedback.setAttribute('role','status');
+    const controls=el('div','scope-controls');
+    body.append(headingBar,lens,caption,controls,feedback);
+    if(!dark){
+      lens.append(daylight(s));
+      const call=action(noted?'もう一度聴く':'集音筒で聴く',()=>{
+        if(!e.hear()){
+          feedback.textContent='風の音と、遠くの羽音だけだ。';
+          audio.phrase([46,null,47],.21,'reed');return;
+        }
+        save();scope(false,true);
+      },'hear','gold');
+      if(noted){
+        const line=voiceAt(s),reply=row(line,'沖');
+        if(f.recorded)controls.append(row(calf,'仔'));
+        controls.append(reply);
+        if(play)listen(line,reply,'reed');
+      }
+      const pin=action(s.pin===d?'留め針あり':'針を留める',()=>{e.pin();save();scope();},'pin');
+      pin.disabled=s.pin===d;
+      controls.append(group(call,pin));
+      feedback.textContent=noted?(f.recorded?'仔と沖の声。仔が鳴き始めてからの六拍。':'沖の声を記録した。桟橋の仔はどう歌っていただろう。'):
+        voiceAt(s)?'雲から白いしぶきが上がった。':'雲の切れ間を風が抜けていく。';
+    }else{
+      let before=false;
+      const scene=()=>{lens.innerHTML=field(s,{overlay:f.charted&&overlay,later:tracking&&!before});};
+      scene();
+      if(f.charted){
+        const glass=action('',()=>{
+          overlay=!overlay;scene();sync();
+        },'glass');
+        const compare=action('',()=>{
+          before=!before;scene();sync();
+        },'blink');
+        const sync=()=>{
+          glass.textContent=overlay?'星図を外す':'星図を重ねる';
+          glass.setAttribute('aria-pressed',String(overlay));
+          compare.textContent=before?'今の空に戻す':'直前の乾板を見る';
+          compare.setAttribute('aria-pressed',String(before));
+          caption.querySelector('b').textContent=atlas[d].name+(tracking?(before?'　6秒前':'　現在'):'');
+          feedback.textContent=found?'観測済み。黒い腹に散った光が星の間を進んでいる。':
+            before?'六秒前に写した空。今と比べてみよう。':tracking?'六秒経った。今の空で、鯨の光を一つ捉えよう。':
+            overlay?'金の輪は星図の星。気になる位置に触れる。':'この空に鯨はいるだろうか。';
+        };
+        sync();
+        controls.append(group(glass,...(tracking?[compare]:[])));
+        if(found)controls.append(action('見つけた鯨を見る',reveal,'reveal','gold'));
+        else{
+          lens.classList.add('can-aim');lens.tabIndex=0;
+          lens.setAttribute('role','button');
+          lens.setAttribute('aria-label','望遠鏡で位置を選ぶ。矢印で選択、Enterで決定');
+          const choose=(x,y)=>{
+            if(before){feedback.textContent='これは乾板だ。今の空に戻して、望遠鏡を向けよう。';return;}
+            const result=e.sight(x,y);
+            if(result==='found'){save();reveal();return;}
+            if(result==='plate'){
+              save();audio.phrase([77,72],.19,'glass');scope(false);return;
+            }
+            feedback.textContent=result==='fixed'?(tracking?'これは星図に載っている星だ。':'そこには星図どおりの星が光っている。'):
+              (tracking?'光に焦点が合わなかった。':'そこに星の記載はない。');
+            aimAt(x,y);
+          };
+          let index=-1;
+          const plate=exposure(s.seed,d,true);
+          const candidates=(tracking?[...plate.stars,...plate.lights]:[...atlas[d].stars]).sort((a,b)=>a[0]-b[0]);
+          function aimAt(x,y){
+            lens.querySelector('.crosshair')?.remove();
+            const spot=el('span','crosshair');
+            spot.style.left=x/4.8+'%';spot.style.top=y/2.7+'%';lens.append(spot);
+          }
+          lens.onclick=ev=>{
+            const r=lens.querySelector('svg').getBoundingClientRect();
+            choose(480*(ev.clientX-r.x)/r.width,270*(ev.clientY-r.y)/r.height);
+          };
+          lens.onkeydown=ev=>{
+            if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Enter',' '].includes(ev.key))return;
+            ev.preventDefault();
+            if(ev.key==='Enter'||ev.key===' '){if(index>=0)choose(...candidates[index]);return;}
+            const step=['ArrowLeft','ArrowUp'].includes(ev.key)?-1:1;
+            index=(index+step+candidates.length)%candidates.length;aimAt(...candidates[index]);
+          };
+        }
+      }else{
+        controls.append(action('東の星図室へ',()=>travel(1),'fetch'));
+        feedback.textContent='星を確かめたい。東の星図室に、ここから見た空の図がある。';
+      }
     }
-    const d=discs[selected],score=row(d.line,'母');
-    body.append(score,action('「'+d.name+'」を再生',()=>listen(d.line,score,'reed'),'sample'),
-      action('「'+d.name+'」を持っていく',()=>{
-        if(getEngine().borrow(selected))close();
-      },'borrow','gold'));
+    const again=action(s.pin<0?'留め針なし':'針へ　'+heading(s.pin),()=>direction(s.pin),'recall');
+    again.disabled=s.pin<0||s.pin===d;
+    body.append(group(again,action(next(s),()=>wait(true),'wait')));
+    if(!found)body.append(detail('観測当番の覚え書き',!dark?
+      '昼、鯨の居場所は白いしぶきで分かる。方位を変えて雲海を見ること。仔と母が同時に鳴くことはない。夜番に替わると筒は北に戻るので、気になる方角に針を留めておく。':
+      tracking?'「直前の乾板」と「今の空」を交互に見る。光の集まりが同じ形のまま動いたら、今のほうで、その一粒を追う。':
+      '鯨が横切れば、その奥の星は見えない。星図を重ねて、光のない輪の中を押すと乾板に写せる。どの輪にも星があれば、方角を変えてみよう。'));
+    if(f.logged)body.append(action('昼の集音記録を開く',()=>{
+      show('昼の集音記録','仔の声を基準に、沖の声を書き留めた。','観測塔　／　記録帳');
+      body.append(voiceBook(),action('望遠鏡へ戻る',()=>scope(overlay),'toScope'));
+    },'records','text-link'));
+  }
+  function reveal(){
+    const s=state().sky;
+    show('星のあいだを泳ぐもの','光がひとまとまりになって動いた。その後ろで、さっき消えた星がまた灯る。\n雲が切れ、月の光が黒い背を縁取った。','北の観測塔　／　'+heading(s.dir));
+    const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const replay=action('もう一度見る',()=>body.firstChild.replaceWith(transit(s)),'replayFlight');
+    body.append(still?picture(14):transit(s),group(action('望遠鏡へ',()=>scope(),'toScope'),replay,action('塔の鐘へ',bells,'toBells','gold')));
+    audio.phrase([45,52,54,57],.4,'reed');
   }
   function bells(){
-    const {flags:f,sky}=state();
-    if(!f.wind||!f.disc||!f.recorded){
-      show('四つの鐘',!f.wind?'鐘の下の風圧計はゼロ。銅管に「西風車」の刻印がある。':'風が通り、演奏台が目を覚ました。音貝のくぼみと、音盤を置く皿がある。','北の鐘楼');
-      body.append(el('p','',!f.recorded?'音貝には、まだ仔の歌が残っていない。':!f.disc?'音盤の皿には東の工房の刻印がある。':'四つの鐘は静まり返っている。'),action('塔を出る',close));return;
+    const e=getEngine(),{flags:f,sky:s}=state();
+    if(!e.ready()){
+      const why=!f.recorded?'桟橋の仔の声を、まだ音貝に残していない。':
+        !s.night?'鯨はまだ雲の下だ。鐘を鳴らすのは、日が沈んで鯨が雲の上に出てからだ。':
+        !s.found.includes(s.dir)?'望遠鏡の先に、まだ鯨の姿を確かめていない。':
+        !s.heard.includes(s.dir)?'この方角の声を録っていない。昼にここへ集音筒を向けてみよう。':
+        '二つの声が重なってしまう。仔の待っている相手は、ほかにいそうだ。';
+      show('塔の鐘',why,'北の観測塔　／　'+heading(s.dir));
+      if(f.recorded&&s.heard.includes(s.dir))body.append(row(calf,'仔'),row(voiceAt(s),'沖'));
+      else body.append(picture(6,s.night));
+      body.append(group(action('望遠鏡へ',()=>scope(),'toScope','gold'),action('手帳を開く',journal,'read')));return;
     }
-    show('雲へ送る歌','「親子で六拍。一拍に、ひとつの声」\n四本の綱に結ばれた札が、風に揺れる。','北の鐘楼　／　演奏台');
+    show('雲海の子守唄','二頭の歌を、塔の鐘で。四本の綱には、音の高さを表す絵札が下がっている。','北の観測塔　／　'+heading(s.dir));
     const papers=el('div','duet');
-    const mother=discs[sky.disc].line;
+    const mother=voiceAt(s);
     for(const [label,line] of [['仔',calf],['母',mother]]){
       const score=row(line,label);papers.append(score);
     }
     const replay=el('div','music-choices');
     replay.append(action('仔の歌',()=>listen(calf,papers.firstChild,'reed'),'child'),
-      action('母の歌・'+discs[sky.disc].name,()=>listen(mother,papers.lastChild,'reed'),'parent'));
+      action('母の歌',()=>listen(mother,papers.lastChild,'reed'),'parent'));
     const input=el('div','played'),keys=el('div','ropes'),feedback=el('p','feedback');
     feedback.setAttribute('role','status');
     marks.forEach((name,i)=>{
@@ -209,32 +330,50 @@ export function attach({audio,getEngine,investigate,save,render}){
       const result=getEngine().call();
       if(!result)return;
       if(result==='home'){close();ending();return;}
-      listen(sky.notes,input.firstChild);
-      feedback.textContent=result==='family'?'雲の向こうから返事があった。けれど桟橋の仔は振り向かない。音盤の星は、あの仔と同じだっただろうか。':'二つの歌がかみ合わない。鐘の音は雲に吸い込まれた。';
+      listen(s.notes,input.firstChild);
+      feedback.textContent='二つの歌がかみ合わない。鐘の音は雲に吸い込まれた。';
     },'send','gold');
     function update(){
-      input.replaceChildren(row(sky.notes,'鐘'));feedback.textContent='';
-      for(const b of keys.children)b.disabled=sky.notes.length>=6;
-      undo.disabled=clear.disabled=!sky.notes.length;send.disabled=sky.notes.length!==6;save();
+      input.replaceChildren(row(s.notes,'鐘'));feedback.textContent='';
+      for(const b of keys.children)b.disabled=s.notes.length>=6;
+      undo.disabled=clear.disabled=!s.notes.length;send.disabled=s.notes.length!==6;save();
     }
     const controls=el('div','music-choices');controls.append(undo,clear,send);
     body.append(papers,replay,input,keys,controls,feedback);update();
   }
   function ending(){
-    show('七つ目の音','六つの音を送り終えて、綱から手を離した。\nすると雲の下から、島が震えるほど低い、七つ目の音が返ってきた。\n\n仔が尾びれをひと振りして、雲へ飛び込んだ。\n二頭が並ぶと、あんなに大きな仔が、母親の胸びれほどしかない。','雲海の子守唄　／　終幕');
+    show('七つ目の音','六つ目の鐘が鳴りやむ前に、七つ目の音が返ってきた。島の石畳が震えるほど低い声だった。\n\n桟橋のランプが一瞬、ふっと暗くなった。仔が飛び立ったのだ。\n\n夜が明けるまで、大小ふたつの星の群れが、島のまわりを何度も何度も回った。','雲海の子守唄　／　終幕');
     audio.phrase([...sounds(song),50],.55);
-    body.append(action('二頭を見送る',close,'watch','gold'),action('作品選択に戻る',()=>{location.href='?';}));
+    body.append(picture(5),action('二頭を見送る',close,'watch','gold'),action('作品選択に戻る',()=>{location.href='?';}));
   }
   function dispatch(id){
-    const panels={whale,log:journal,song:childSong,rose,organ,book,player,bells,
-      vista:()=>{show('雲の切れ間','滝の水が霧になって消える。まだ、鯨の群れは見えない。');body.append(action('島に戻る',close));}};
+    const panels={whale,log:journal,child:childSong,book,mill,scope,bells,overlay:()=>scope(true),
+      vista:()=>{
+        show('雲の切れ間',state().sky.night?'見上げているうちに、星が一つ消えた。次にまばたきしたときには、もう元の位置で光っていた。':'遠くで白いしぶきが上がった。波にしては、ずいぶん高い。');
+        body.append(action('島に戻る',close));}};
     panels[id]();
   }
+  function objective(){
+    const {sky:s,flags:f}=state();
+    if(f.finished)return '朝焼けの中を、母と仔が並んで泳いでいく。';
+    if(!f.recorded)return '桟橋から、声がする。仔の声を音貝に残そう。';
+    if(getEngine().ready())return '仔の待っていた声だ。二頭に港の場所を知らせよう。';
+    if(!s.night&&!f.logged)return '北の観測塔から、雲の下にいる鯨の声を捜そう。';
+    if(!f.charted)return '東の星図室で、今夜の観測に使う星図を借りよう。';
+    if(!s.night)return '仔に返事をしたのはどの方角の鯨だろう。宵には鯨が雲の上に昇る。';
+    if(!f.logged)return '星が出た。雲の下の声を記録できるのは昼のうちだ。';
+    return '北の観測塔で、昼に聞いた声の主を星空から捜そう。';
+  }
   function refresh(visible){
-    const e=getEngine(),{flags:f,location:p}=state(),i=site(p),near=$('nearby');
+    const e=getEngine(),{flags:f,location:p,sky:s}=state(),i=site(p),near=$('nearby');
     near.replaceChildren();
-    $('signpost').disabled=f.finished;
-    $('objective').textContent=f.finished?'ふたつの影が、夕映えの向こうへ泳いでいく。':'鐘楼から親子の歌を響かせ、迷子の仔を母鯨に会わせよう。';
+    if(state().mode==='explore')$('sceneInstruction').textContent='景色に触れて調べる';
+    document.body.classList.toggle('dusk',s.night&&!f.finished);
+    audio.arrange(s.night&&!f.finished);
+    $('clock').textContent=next(s);
+    $('signpost').disabled=$('clock').disabled=f.finished;
+    $('objective').textContent=objective();
+    $('position').textContent=s.day+'日目　'+(f.finished?'夜明け':phase(s))+'　／　'+directions[FACES.indexOf(p.facing)*2]+'向き';
     $('route').textContent=f.finished?'雲海の子守唄　終':e.hint||(i===-1?'石畳の分かれ道':'目の前を調べる');
     if(f.finished){
       document.querySelectorAll('[data-move],#inspectButton').forEach(b=>b.disabled=true);
@@ -255,15 +394,23 @@ export function attach({audio,getEngine,investigate,save,render}){
     else if(e.panel){const id=e.panel;e.panel=null;dispatch(id);}
   }
   function itemView(i){
-    if(i.id==='stars')return constellation(stars);
-    if(i.id==='rose')return windRose();
-    if(!['child','mother'].includes(i.id))return;
-    const record=i.id==='mother'?discs[state().sky.disc]:null;
-    const notes=record?record.line:calf,card=el('div','record-view'),staff=row(notes,record?'母':'仔');
-    if(record)card.innerHTML=constellation(record.points);
-    card.append(staff,action(record?'「'+record.name+'」を再生':'仔の歌を再生',()=>listen(notes,staff,'reed')));
-    return card;
+    if(i.id==='compass')return compassCard();
+    if(i.id==='atlas')return chartBook();
+    if(i.id==='voices')return voiceBook();
+    if(i.id==='plates'){
+      const card=el('div','chart-book'),s=state().sky;
+      for(const d of s.found){
+        const pair=el('div','plate-pair');
+        pair.innerHTML=field({...s,dir:d})+field({...s,dir:d},{later:true});
+        card.append(el('b','',heading(d)+'　'+atlas[d].name),pair);
+      }
+      return card;
+    }
+    if(i.id==='child'){
+      const card=el('div','record-view'),staff=row(calf,'仔');
+      card.append(staff,action('仔の声を再生',()=>listen(calf,staff,'reed')));return card;
+    }
   }
-  $('signpost').onclick=signpost;$('journal').onclick=journal;
+  $('signpost').onclick=signpost;$('journal').onclick=journal;$('clock').onclick=clock;
   return {refresh,itemView,paint:sight,map:canvas=>drawMap(canvas,state()),reset:stop};
 }

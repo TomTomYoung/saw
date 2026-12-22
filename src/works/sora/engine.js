@@ -1,42 +1,34 @@
 import {EscapeEngine} from '../../core/engine.js';
 import {FACES} from '../../core/geometry.js';
+import {calf,compatible,voiceAt,exposure,closest,heading,song} from './sky.js';
 
-export const intro='嵐が明けた朝、桟橋の下から歌が聞こえた。空鯨の仔が一頭、群れに置いていかれたのだ。\n\n私はこの島の鐘守。雲の向こうの母親に、親子の歌を届けるのが仕事だ。';
-export const places=['北の鐘楼','東の楽器工房','南の桟橋','西の風車小屋'];
+export const intro='嵐が去った。桟橋の下で、空鯨の仔がひと声鳴いて、長いこと待った。もうふた声。\n\nいつもなら、あの間に母親の低い声が入る。\n\n私は島の鐘守だ。霧ではぐれた親子に、二頭の歌を鐘で聴かせて、ここが港だと知らせる。';
+export const places=['北の観測塔','東の星図室','南の桟橋','西の風車小屋'];
 export const marks=['雫','月','太陽','星'];
-export const pitch=[62,66,69,71];
-export const compass=[3,2,0,1]; // crest at each point, clockwise from north
-export const vanes=[1,2,0,3];    // left to right on the pipe organ
-export const calf=[1,null,null,2,3,null];
-export const stars=[[12,31],[30,11],[52,32],[73,21],[88,44]];
-export const discs=[
-  {name:'白波',points:[[12,31],[30,11],[52,32],[73,46],[88,22]],line:[null,0,1,null,null,3]},
-  {name:'朝凪',points:stars.map(([x,y])=>[100-x,56-y]),line:[null,2,0,null,null,1]},
-  {name:'夕立',points:[[12,31],[30,42],[52,24],[73,40],[88,14]],line:[null,3,2,null,null,0]}
-];
-export const family=1;
-export const song=calf.map((v,i)=>v??discs[family].line[i]);
-export const sounds=notes=>notes.map(n=>pitch[n]??null);
-export const aligned=values=>vanes.every((mark,i)=>compass[values[i]]===mark);
 export const site=({x,y})=>y===1?0:x===3?1:y===3?2:x===1?3:-1;
-const valid=n=>Number.isInteger(n)&&n>=0&&n<4;
-const sequence=(data,max)=>Array.isArray(data)&&data.length<=max&&data.every(valid);
-const same=(a,b)=>a.length===b.length&&a.every((v,i)=>v===b[i]);
-
+const inRange=(x,max)=>Number.isInteger(x)&&x>=0&&x<max;
+const bearing=d=>inRange(d,8);
+const validList=(a,max,accept)=>Array.isArray(a)&&a.length<=max&&a.every(accept);
 export function restore(state,raw){
-  const {vanes:dirs,disc,notes}=raw.sky??{}, f=state.flags;
-  if(!sequence(dirs,4)||dirs.length!==4||!sequence(notes,6)||![-1,0,1,2].includes(disc)||
-    f.disc!==(disc!==-1)||(f.disc&&!f.wind)||(f.wind&&!aligned(dirs))||
-    (notes.length&&(!f.recorded||!f.disc))||
-    (f.finished&&(!same(notes,song)||disc!==family||site(state.location)!==0||state.location.facing!=='north')))
+  const s=raw.sky,f=state.flags;
+  const active=a=>a.includes(s.dir);
+  const observed=a=>validList(a,3,d=>bearing(d)&&!!voiceAt(s,d))&&new Set(a).size===a.length;
+  if(!s||!bearing(s.seed)||!bearing(s.dir)||!inRange(s.day,1000000)||s.day<1||
+    typeof s.night!=='boolean'||!(s.pin===-1||bearing(s.pin))||
+    !observed(s.heard)||!observed(s.found)||!observed(s.frames)||
+    s.found.some(d=>!s.frames.includes(d))||s.frames.length&&!f.charted||
+    f.logged!==!!s.heard.length||f.sighted!==!!s.found.length||
+    !validList(s.notes,6,n=>inRange(n,4))||
+    s.notes.length&&(!s.night||!f.recorded||!active(s.heard)||!active(s.found)||!compatible(voiceAt(s)))||
+    f.finished&&(s.notes.length!==6||song.some((v,i)=>s.notes[i]!==v)||site(state.location)!==0||state.location.facing!=='north'))
     throw Error('空鯨の島の保存内容が壊れています。');
-  return {...state,sky:{vanes:[...dirs],disc,notes:[...notes]}};
+  return {...state,sky:structuredClone(s)};
 }
 
 export class SkyEngine extends EscapeEngine {
-  constructor(world){
+  constructor(world,seed=Math.floor(Math.random()*8)){
     super(world);
-    this.state.sky={vanes:[0,3,1,2],disc:-1,notes:[]};
+    this.state.sky={seed,dir:0,day:1,night:false,pin:-1,heard:[],frames:[],found:[],notes:[]};
     this.panel=null;
   }
   at(i){
@@ -52,7 +44,7 @@ export class SkyEngine extends EscapeEngine {
   travel(direction){
     if(this.state.flags.finished||this.busy)return false;
     const p=this.state.location,from=site(p);
-    if(direction===-1?from===-1:from!==-1||!valid(direction))return false;
+    if(direction===-1?from===-1:from!==-1||!inRange(direction,4))return false;
     this.inspect(false);
     p.facing=FACES[direction===-1?(from+2)%4:direction];
     return this.move('forward');
@@ -61,21 +53,22 @@ export class SkyEngine extends EscapeEngine {
     const p=this.state.location,place=site(p),facing=FACES.indexOf(p.facing),out=[];
     const put=(id,label,x,y,w,h)=>out.push({target:{id,label},rect:[x,y,w,h],point:{x:(x+w/2)/800,y:(y+h/2)/400}});
     if(this.state.flags.finished)return out;
-    if(place===-1){
-      put('rose','足元の方位盤',283,308,234,91);
-      put('path',places[facing]+'へ',54,42,690,260);
-    }else if((place+2)%4===facing){
-      put('back','四つ辻へ',70,35,655,350);
-    }else if(place!==facing)put('vista','雲の切れ間',40,44,720,305);
+    if(place===-1)put('path',places[facing]+'へ',0,0,800,400);
+    else if((place+2)%4===facing)put('back','四つ辻へ',0,0,800,400);
+    else if(place!==facing)put('vista','雲の海',0,0,800,400);
     else if(place===2){
-      put('whale','仔クジラ',101,66,654,243);
-      put('log','桟橋の杭',5,126,92,225);
-    }else if(place===1){
-      put('player','蓄音機',190,7,345,345);
-      put('book','工房の記録',1,273,186,123);
-    }else if(place===3)put('organ','風見鳥の送風機',176,34,592,363);
-    else put('bells','四つの鐘',105,50,602,325);
+      put('whale','仔クジラ',77,36,723,340);
+      put('log','桟橋の杭',0,135,77,260);
+    }else if(place===1)put('book','星図台',0,10,800,390);
+    else if(place===3)put('mill','風車番の日誌',0,20,800,380);
+    else {
+      put('scope','望遠鏡',170,0,630,400);
+      put('bells','塔の鐘',0,0,170,400);
+    }
     return out;
+  }
+  canPoint(type){
+    return super.canPoint(type)||(!this.busy&&!this.state.flags.finished&&['pointerdown','click'].includes(type));
   }
   hitAt(point){
     if(!point)return null;
@@ -86,62 +79,89 @@ export class SkyEngine extends EscapeEngine {
   emit(type,target,meta){
     if(!['click','use'].includes(type)||this.busy||!this.visibleTargets().some(o=>o.target.id===target.id))return false;
     if(type==='use'){
-      if(meta?.item!=='shell'||target.id!=='whale'||!this.record())return false;
-      this.panel='song';return true;
+      if(meta?.item==='shell'&&target.id==='whale'&&this.record()){this.panel='child';return true;}
+      if(target.id!=='scope'||!['atlas','compass','shell'].includes(meta?.item))return false;
+      this.panel=meta.item==='atlas'?'overlay':'scope';return true;
     }
     if(target.id==='path')return this.travel(FACES.indexOf(this.state.location.facing));
     if(target.id==='back')return this.travel(-1);
-    if(target.id==='rose'&&!this.state.flags.compass){
-      this.state.flags.compass=true;this.note('四つ辻の方位盤に紙を当て、拓本を取った。');
-    }
-    this.panel=target.id;
-    return true;
-  }
-  trace(){
-    if(!this.at(2))return false;
-    if(!this.state.flags.traced)this.note('仔の胸びれにきらめく星を手帳に写した。');
-    this.state.flags.traced=true;return true;
+    this.panel=target.id;return true;
   }
   record(){
     if(!this.at(2)||!this.owns('shell'))return false;
-    if(!this.state.flags.recorded)this.note('音貝に仔の歌が残った。鳴き声の合間に、何かを待っている。');
+    if(!this.state.flags.recorded)this.note('音貝に仔の声を残した。間を空けて、誰かが歌うのを待っている。');
     this.state.flags.recorded=true;return true;
   }
-  turn(i){
-    if(!this.at(3)||!valid(i)||this.state.flags.wind)return false;
-    const dirs=this.state.sky.vanes;
-    dirs[i]=(dirs[i]+1)%4;return true;
+  takeAtlas(){
+    if(!this.at(1))return false;
+    if(!this.state.flags.charted)this.note('東の星図室で、望遠鏡に重ねる宵の星図を借りた。');
+    this.state.flags.charted=true;return true;
   }
-  pumpWind(){
-    if(!this.at(3)||this.state.flags.wind||!aligned(this.state.sky.vanes))return false;
-    this.state.flags.wind=true;
-    this.note('風が四本の管を抜けた。工房と鐘楼に空気が流れていく。');
+  wait(){
+    if(this.busy||this.state.flags.finished)return false;
+    const s=this.state.sky;
+    s.night=!s.night;
+    if(!s.night)s.day=Math.min(s.day+1,999999);
+    s.dir=0;s.notes=[];this.selected=null;this.inspect(false);
+    this.note(s.night?'日が沈み、海の底からかすかに光が昇ってくる。':'夜が明けた。鯨たちはまた雲の下へ潜った。');
     return true;
   }
-  borrow(index){
-    if(!this.at(1)||!this.state.flags.wind||![0,1,2].includes(index))return false;
-    const sky=this.state.sky;
-    if(sky.disc!==index){
-      sky.notes=[];sky.disc=index;this.state.flags.disc=true;
-      this.note('工房で母鯨の音盤「'+discs[index].name+'」を借りた。');
+  aim(d){
+    if(!this.at(0)||!bearing(d))return false;
+    const s=this.state.sky;
+    if(s.dir!==d)s.notes=[];
+    s.dir=d;return true;
+  }
+  pin(){
+    if(!this.at(0)||!this.owns('compass'))return false;
+    const s=this.state.sky;
+    s.pin=s.dir;this.note('羅針盤に留め針を打った。'+heading(s.dir)+'。');return true;
+  }
+  hear(){
+    const s=this.state.sky;
+    if(!this.at(0)||s.night||!voiceAt(s))return false;
+    if(!s.heard.includes(s.dir)){
+      s.heard.push(s.dir);this.state.flags.logged=true;
+      this.note(heading(s.dir)+'　昼の潮吹きと、雲の下の声を記録した。');
     }
     return true;
   }
-  strike(index){
-    const {flags:f,sky}=this.state;
-    if(!this.at(0)||!f.disc||!f.recorded||!valid(index)||sky.notes.length>=6)return false;
-    sky.notes.push(index);return true;
+  // First expose the plate at the missing star, then track the shifting lights.
+  sight(x,y){
+    const s=this.state.sky,d=s.dir;
+    if(!this.at(0)||!s.night||!this.owns('atlas')||![x,y].every(Number.isFinite))return false;
+    if(s.found.includes(d))return 'found';
+    const tracking=s.frames.includes(d);
+    const plate=exposure(s.seed,d,tracking);
+    const points=tracking?[...plate.lights,...plate.stars]:[...plate.hidden,...plate.stars];
+    const p=closest(points,x,y,tracking?16:20);
+    if(!p)return 'outside';
+    if(plate.stars.includes(p))return 'fixed';
+    if(!tracking){
+      s.frames.push(d);this.note(heading(d)+'　星が一つ見えない。望遠鏡に乾板を差し込んだ。');
+      return 'plate';
+    }
+    s.found.push(d);this.state.flags.sighted=true;
+    this.note(heading(d)+'　光の群れの中に、泳いでいる空鯨を見つけた。');
+    return 'found';
+  }
+  ready(){
+    const {sky:s,flags:f}=this.state;
+    return this.at(0)&&s.night&&f.recorded&&s.heard.includes(s.dir)&&s.found.includes(s.dir)&&compatible(voiceAt(s));
+  }
+  strike(i){
+    if(!this.ready()||!inRange(i,4)||this.state.sky.notes.length>=6)return false;
+    this.state.sky.notes.push(i);return true;
   }
   undo(all=false){
-    if(!this.at(0))return;
+    if(!this.ready())return;
     if(all)this.state.sky.notes=[];else this.state.sky.notes.pop();
   }
   call(){
-    const {flags:f,sky}=this.state;
-    if(!this.at(0)||!f.recorded||!f.wind||!f.disc||sky.notes.length!==6)return false;
-    if(!same(sky.notes,calf.map((v,i)=>v??discs[sky.disc].line[i])))return 'notes';
-    if(sky.disc!==family)return 'family';
+    const {flags:f,sky:s}=this.state;
+    if(!this.ready()||s.notes.length!==6)return false;
+    if(!s.notes.every((v,i)=>v===(calf[i]??voiceAt(s)[i])))return 'notes';
     f.finished=true;this.inspect(false);this.selected=null;
-    this.note('七つ目の音は、雲の下から返ってきた。');return 'home';
+    this.note('七つ目の音は、二頭がそろって海へ帰る合図になった。');return 'home';
   }
 }

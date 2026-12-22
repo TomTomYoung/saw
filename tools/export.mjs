@@ -33,6 +33,12 @@ async function scan(file){
 }
 await scan('src/main.js');
 let html=await read('index.html');
+const startWork=process.argv[3];
+if(startWork){
+  if(!works.some(w=>w.id===startWork))throw Error('Unknown work '+startWork);
+  html=html.replace('<body>','<body data-start-work="'+startWork+'">')
+    .replace('id="chooseWork" href="?"','id="chooseWork" href="?case="');
+}
 for(const [tag,src] of html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g))
   {const css=await read(src);html=html.replace(tag,()=>'<style>'+css+'</style>');}
 html=html.replace('href="assets/favicon.svg"','href="'+await image('assets/favicon.svg')+'"')

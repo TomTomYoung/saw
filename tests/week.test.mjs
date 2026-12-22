@@ -19,8 +19,8 @@ function repeat(e){
   e.elapse(WEEK-e.s.time);assert.equal(e.panel,'loop');e.panel=null;
   assert.equal(e.s.lap,2);assert.equal(e.place,'r502');
 }
-test('Hibari: 5 storeys, 20 doors, 2 stairwells, 82 public places and 128 rooms connected in both directions',()=>{
-  assert.equal(publicIds.length,82);assert.equal(ids.length,210);assert.equal(ids.filter(n=>/^r\d{3}$/.test(n)).length,20);
+test('Hibari: 5 storeys, 20 doors, 2 stairwells, 207 public cells and 128 rooms connected in both directions',()=>{
+  assert.equal(publicIds.length,207);assert.equal(ids.length,335);assert.equal(ids.filter(n=>/^r\d{3}$/.test(n)).length,20);
   for(const a of ids){
     for(const edge of edges[a])assert(edges[edge.to].some(b=>b.to===a&&b.seconds===edge.seconds));
     for(const b of sites[a].home?[sites[a].home,'entry']:publicIds){

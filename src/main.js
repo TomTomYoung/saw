@@ -143,8 +143,9 @@ async function start(){
   try{
     const raw=localStorage.getItem(storageKey);
     if(raw){
-      const state=restoreState(world,raw);
-      engine.state=work.restore?work.restore(state,JSON.parse(raw)):state;
+      const parsed=JSON.parse(raw),record=work.upgradeSave?work.upgradeSave(parsed):parsed;
+      const state=restoreState(world,JSON.stringify(record));
+      engine.state=work.restore?work.restore(state,record):state;
     }
   }catch(error){saveError=error.message;engine.note('以前の保存データを読み込めなかったため、入口から開始します。');}
   const audio=soundDesk(work,Boolean(engine.state.flags.muted));

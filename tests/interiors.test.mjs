@@ -18,7 +18,7 @@ function place(e,at,time){
 }
 test('Each of 20 units has a unique reachable address, a single threshold, an interior and individual objects',()=>{
   assert.deepEqual(validateWorld(world,{customScene:true}),[]);
-  assert.equal(Object.keys(homes).length,20);assert.equal(new Set(ids.map(id=>placeOf(position(id)))).size,210);
+  assert.equal(Object.keys(homes).length,20);assert.equal(new Set(ids.map(id=>placeOf(position(id)))).size,335);
   const art=new Set();
   for(const [home,unit] of Object.entries(homes)){
     const e=start();e.travel(home);

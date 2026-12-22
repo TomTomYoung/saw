@@ -2,7 +2,7 @@ import {danchi as originalDanchi} from './works/danchi/index.js';
 import {works,validateWorks} from './works/index.js';
 
 validateWorks(works);
-const selected=new URLSearchParams(location.search).get('case');
+const selected=new URLSearchParams(location.search).get('case')??document.body.dataset.startWork;
 export const activeWork=selected==='danchi-v1'?originalDanchi:works.find(w=>w.id===selected);
 const art={
   moon:'<rect width="600" height="340" fill="#142b37"/><circle cx="410" cy="106" r="62" fill="#ffe6a7"/><circle cx="437" cy="87" r="58" fill="#142b37"/><path d="M0 210h90v-40h85v86h40v-96h64v78h69v-39h80v-24h108v48h64v117H0" fill="#31505b"/><path d="M0 245H600M0 275H600" stroke="#e8ad5b" stroke-dasharray="12 19 15 37" stroke-width="9"/><path d="M0 309H600M10 0V340M269 0V340M590 0V340" stroke="#0a171e" stroke-width="23"/><path d="M0 250L158 211 290 340H0" fill="#182327"/><g transform="translate(43 195) rotate(-12)"><rect width="160" height="91" rx="4" fill="#e1d4b7"/><rect x="8" y="9" width="44" height="59" fill="#a78c6a"/><path stroke="#705843" stroke-width="5" d="M64 20H150M64 39H124M64 58H136"/><circle cx="130" cy="68" r="15" fill="none" stroke="#b2432c" stroke-width="4"/></g>',

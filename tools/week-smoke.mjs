@@ -20,8 +20,26 @@ export async function checkWeek(browser,url,out){
     await press(d===null?'until':'jump');
   };
   const time=async(...args)=>{await tap('#watch');await dial(...args);};
-  await p.goto(url);await tap('[data-work=danchi]');await ready();
+  await p.goto(url);if(await p.locator('[data-work=danchi]').isVisible())await tap('[data-work=danchi]');await ready();
   await p.waitForLoadState('networkidle');await fit();
+  // Play from the corridor using touch, turns and individual keyboard steps.
+  const at=async id=>assert.equal(await p.evaluate(()=>saw.engine.place),id);
+  const keys=async sequence=>{for(const key of sequence)await p.keyboard.press(key);};
+  const touch=async(x,y)=>{
+    const {width,height}=await p.locator('#dungeon').boundingBox();
+    await p.locator('#dungeon').tap({position:{x:width*x,y:height*y}});
+  };
+  await press('walk');await at('c52');await fit();await shot('corridor');
+  await tap('#estateMap');await press('floor1');assert.equal(await p.locator('#file [data-week^="go-"]').count(),0);await close();
+  await touch(.5,.88);await at('pass5_8');await keys('www');await at('c53');
+  await touch(.05,.54);assert.equal(await p.evaluate(()=>saw.engine.state.location.facing),'north');
+  await touch(.5,.88);await at('r503');await close();await keys('w');await at('r503');
+  await keys('sawwwwdwwwe');await at('r502_work');await main('look');await press('take');await close();
+  await keys('qsssawwwwwwdw');await at('roof');await main('mechanism');await press('activate');await close();
+  await keys('sdwwdww');await at('south5_3');
+  await p.reload();await ready();await at('south5_3');
+  assert.deepEqual(await p.evaluate(()=>saw.engine.s.unlocked),['release']);
+  await tap('#resetButton');await tap('#resetYes');
   await press('begin');await press('first-bin');await press('retreat');await press('take');
   await press('startRide');await press('dose');await press('paper');await shot('lift');await press('witness');await shot('inside');await close();
   assert.equal(await p.evaluate(()=>saw.engine.s.takes[0][0]),0);
@@ -42,7 +60,7 @@ export async function checkWeek(browser,url,out){
   await time(null,16,55);await main('meeting');await close();assert.equal(await p.evaluate(()=>saw.engine.s.threads[0]),3);
   // Both scraps survive the exchange. Find them without replaying a meeting.
   await main('look');await press('find-docket');await close();
-  await go('bike');await main('evidence');await press('find-fork');await press('compare-clue');
+  await go('bike');await touch(154/800,326/400);await press('compare-clue');
   await fit();await press('clue-docket');await press('answer-0');
   assert.equal(await p.evaluate(()=>saw.engine.s.solved.length),0);
   await shot('compare');await fit();await press('answer-1');await close();

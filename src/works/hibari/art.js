@@ -1,8 +1,7 @@
 import {assetUrl} from '../../resources.js';
 import {people} from './lives.js';
-import {sites,adjacent,edges,corridor,grounds} from './plan.js';
-import {split} from './schedule.js';
-import {rooms,homes} from './homes.js';
+import {sites,adjacent,edges} from './plan.js';
+import {passageView,floorMap} from './dungeon.js';
 import {sleeping} from './routines.js';
 import {hull} from './engine.js';
 export const images=['estate','people','mirror','floors','street','residents','homes','workrooms','annex','atdesk','asleep'].map(name=>'assets/danchi/'+name+'.webp');
@@ -61,8 +60,7 @@ export function art(getEngine){
     draw();for(const im of sheets)if(!im.complete)im.addEventListener('load',draw,{once:true});
     return c;
   }
-  const back=document.createElement('canvas');back.width=800;back.height=400;
-  let last='';
+
   function spray(g,time){
     const {x:cx,y:cy,rx,ry}=hull;
     g.save();g.lineWidth=2.4;g.strokeStyle='#e1ffffdf';g.fillStyle='#f6ffff';
@@ -142,53 +140,41 @@ export function art(getEngine){
     g.drawImage(sheet,col*w+2,row*h+2,w-4,h-4,x-width/2,y-height,width,height);
     g.restore();label(g,people[n.id].name+'　'+n.act,x,Math.max(54,y-height-5),16,'#ffe8bb');return true;
   }
+  // Small objects appear only while the corresponding trace is physically present.
+  function find(g,{key,x,y,known}){
+    g.save();g.translate(x,y);
+    const glow=g.createRadialGradient(0,0,10,0,0,54);
+    glow.addColorStop(0,known?'#10182699':'#ffdc7999');glow.addColorStop(1,'#ffcf5a00');
+    g.fillStyle=glow;g.fillRect(-54,-54,108,108);
+    g.fillStyle='#101726a8';g.beginPath();g.ellipse(0,10,41,10,0,0,7);g.fill();
+    g.rotate(-.19);
+    if(key==='stem'){
+      g.fillStyle='#b44229';g.beginPath();g.ellipse(0,-7,23,19,0,0,7);g.fill();
+      g.strokeStyle='#476438';g.lineWidth=6;g.beginPath();g.moveTo(-10,-32);g.lineTo(0,-21);g.lineTo(9,-33);g.stroke();
+    }else if(key==='strip'||key==='splice'){
+      g.strokeStyle='#202733';g.lineWidth=11;g.beginPath();g.ellipse(0,0,34,12,0,0,7);g.stroke();
+      g.fillStyle='#f9e9c6';for(let i=0;i<3;i++)g.fillRect(i*6-8,6,2,10);
+    }else if(key==='spring'){
+      g.strokeStyle='#ff745d';g.lineWidth=5;g.beginPath();g.moveTo(-31,7);g.bezierCurveTo(26,-32,-17,32,32,-8);g.stroke();
+    }else{
+      for(let i=0;i<(key==='knot'?4:1);i++){
+        g.fillStyle='#b6a688';g.fillRect(-31,6-i*5,62,6);
+        g.fillStyle=key==='carbon'?'#97b2d6':'#f8e7be';g.fillRect(-31,-17-i*5,62,27);
+      }
+      g.fillStyle='#666353';for(let i=0;i<3;i++)g.fillRect(-24,-11+i*6,40+i*4,2);
+      g.fillStyle='#bf4537';
+      if(key==='knot'){g.fillRect(-3,-32,5,44);g.fillRect(-31,-18,62,4);}
+      else g.fillRect(15,-14,11,7);
+    }
+    g.restore();
+    if(!known)label(g,'調べる',x,y+39,16,'#ffdfa2');
+  }
+  const view=passageView(getEngine,scene,actor,actorId);
   function paint(canvas){
     const e=getEngine(),p=sites[e.place],s=e.s,face=e.state.location.facing,here=e.here;
-    const g=canvas.getContext('2d'),hour=split(s.time).t/3600;
-    const night=hour<5||hour>=19,dusk=hour<7||hour>=17;
-    let art=e.f.finished?9.5:p.art,flip=false;
-    if(art===12){
-      if(face==='north')art=sites[adjacent(p.id,face)]?.art??12;
-      if(face==='south')art=18;
-      flip=face==='west';
-    }
-    if(!p.home&&p.id.startsWith('r')&&p.id!=='roof'&&face==='south'&&p.id!=='r502')art=12;
-    if(homes[p.id]&&e.open&&p.id!=='r502')art=30;
-    const sleeper=here.find(n=>sleeping(n.act));
-    if(homes[p.id]&&[1,0].includes(art))art=14;
-    const key=[p.id,art,flip,night,dusk,hour<7,e.unseen,e.open,e.f.finished,!!sleeper].join('/');
-    if(key!==last){
-      const b=back.getContext('2d');b.clearRect(0,0,800,400);
-      if(sleeper&&p.key==='bed'){
-        // Keep the window and the walls of this very room behind the occupied futon.
-        b.save();b.scale(1,1.45);scene(b,art,flip);b.restore();
-        b.fillStyle='#806e4f';b.fillRect(0,263,800,138);
-        b.strokeStyle='#423f33';b.lineWidth=4;
-        for(const x of [126,678]){b.beginPath();b.moveTo(x,263);b.lineTo(x+(x-400)*.4,400);b.stroke();}
-      }else scene(b,art,flip);
-      if(!e.f.finished){
-        if(night||dusk){
-          b.save();b.globalCompositeOperation='multiply';b.fillStyle=night?'#505987':hour<7?'#b5c7e1':'#ffba8f';b.fillRect(0,0,800,400);
-          b.globalCompositeOperation='screen';const glow=b.createRadialGradient(198,102,4,198,102,270);
-          glow.addColorStop(0,night?'#ffc06b50':'#ffcd9040');glow.addColorStop(1,'#fb9b5500');b.fillStyle=glow;
-          b.fillRect(0,0,800,400);b.restore();
-        }
-        if(p.id==='bin'&&!e.open){
-          b.lineWidth=5;b.strokeStyle='#12253180';b.beginPath();
-          for(let x=-400;x<800;x+=61){b.moveTo(x,0);b.lineTo(x+350,400);}
-          b.stroke();b.fillStyle='#39464f';b.fillRect(0,315,800,18);b.fillRect(376,0,21,400);
-        }
-        if(e.unseen){
-          const haze=b.createRadialGradient(400,200,70,400,200,440);
-          haze.addColorStop(0,'#08797400');haze.addColorStop(1,'#47ffe0aa');b.fillStyle=haze;b.fillRect(0,0,800,400);
-        }
-        if((art===13||art===14)&&p.id[0]==='r')label(b,p.short,art===13?433:464,139,19);
-        if(art===10)label(b,'▲  '+p.level,391,55,16,'#ffc561','#182827');
-      }
-      last=key;
-    }
-    g.drawImage(back,0,0);
-    if(e.f.finished){actor(g,4,460,552,490,true);return;}
+    const g=canvas.getContext('2d'),sleeper=here.find(n=>sleeping(n.act));
+    if(e.f.finished){scene(g,9.5);actor(g,4,460,552,490,true);return;}
+    view.draw(g);
     if(p.id==='tower'&&e.open)spray(g,s.time);
     if(sleeper){
       g.fillStyle='#10163796';g.fillRect(0,0,800,400);
@@ -205,45 +191,20 @@ export function art(getEngine){
       actor(g,actorId(n.id),x,y,height,walk?sites[n.at].x>sites[n.to].x:n.id%2===1);
       label(g,people[n.id].name,x,y-height-9,group>5?14:18,'#ffdc98');
     });
+    for(const item of e.finds)find(g,item);
     if(e.unseen){g.lineWidth=4;g.strokeStyle='#8ff6d8';g.strokeRect(2,2,796,396);}
-    const next=sites[adjacent(e.place,face)];
-    if(next)label(g,'↑  '+next.name,400,385,16,'#e6f0ed');
+    const next=sites[adjacent(e.place,face)],step=edges[e.place].find(v=>v.to===next?.id);
+    if(e.state.mode==='explore'){
+      label(g,'‹',38,223,39);label(g,'›',762,223,39);
+      if(next){
+        const icon=e.blocked(step)?'施錠中':step.via==='fire'||step.via==='stairs'?face==='north'?'上る':'下りる':step.via==='door'?'扉':'↑';
+        label(g,icon+'　'+next.short,400,360,20,e.blocked(step)?'#ffc2a2':'#e6f0ed');
+      }
+    }
   }
-  for(const im of sheets)im.addEventListener('load',()=>{last='';paint(document.getElementById('dungeon'));});
-  function map(canvas,level=getEngine().flat?'flat':sites[getEngine().place].level){
-    const e=getEngine(),g=canvas.getContext('2d');
-    const geo={},ground=!level,flat=level==='flat'||(level===undefined&&e.flat);
-    g.save();g.scale(canvas.width/600,canvas.height/400);
-    g.fillStyle='#10272b';g.fillRect(0,0,600,400);
-    if(flat){
-      for(const {id} of rooms(e.flat)){
-        const p=sites[id];geo[id]=[300+(p.col-1)*190,67+p.row*80];
-      }
-      geo[e.flat]=[300,375];
-    }else if(ground){
-      grounds.forEach((row,y)=>row.forEach((p,x)=>geo[p]=[64+118*x,79+88*y]));
-    }else{
-      corridor(level).forEach((p,i)=>geo[p]=[51+i*83,199]);
-      for(let i=1;i<=4;i++)geo['r'+level+'0'+i]=[51+83*(i<3?i:i+1),108];
-      geo['car'+level]=[300,292];if(level===1)geo.mail=[217,292];if(level===5)geo.roof=[51,108];
-    }
-    g.fillStyle='#b7cec5';g.font='600 20px sans-serif';g.fillText(flat?homes[e.flat].n+'号室　'+homes[e.flat].name:ground?'南庭と商店街　↑ 三号棟':'三号棟　'+level+' 階',18,30);
-    g.strokeStyle='#648783';g.lineWidth=4;
-    for(const [id,[x,y]] of Object.entries(geo))for(const step of edges[id]){
-      if(!geo[step.to])continue;g.beginPath();g.moveTo(x,y);g.lineTo(...geo[step.to]);g.stroke();
-    }
-    g.textAlign='center';
-    for(const [id,[x,y]] of Object.entries(geo)){
-      const current=id===e.place,w=flat?162:ground?109:75;
-      g.beginPath();g.roundRect(x-w/2,y-23,w,46,6);g.fillStyle=current?'#ffd096':id[0]==='r'?'#314547':'#285052';g.fill();
-      const name=id===e.flat?'共用廊下へ':sites[id].short.replace('エレベーター','EV').replace('の廊下','').replace('コインランドリー','洗濯店').replace('東の自転車置場','東車庫').replace('佐久間輪業','輪業').replace('中庭のベンチ','中庭').replace('給水塔の芝生','給水塔').replace('向かいの一号棟','一号棟');
-      g.font='600 '+(name.length>4?18:21)+'px sans-serif';g.fillStyle=current?'#163033':'#e8f1df';g.fillText(name,x,y+7,w-6);
-      if(current){
-        g.fillStyle='#ffd096';g.fillText(({north:'▲',south:'▼',east:'▶',west:'◀'})[e.state.location.facing],x,y-29);
-      }
-    }
-    if(!ground&&!flat){g.fillStyle='#aac6bf';g.font='18px sans-serif';g.fillText(level===1?'ポストの先が正面玄関。東西の階段にも出口。':'東西の両端に階段。中央にエレベーター。',300,373);}
-    g.restore();return geo;
+  for(const im of sheets)im.addEventListener('load',()=>{view.invalidate();paint(document.getElementById('dungeon'));});
+  function map(canvas,level=getEngine().flat?'flat':sites[getEngine().place].level,guide=false){
+    return floorMap(canvas,getEngine(),level,guide);
   }
   return {paint,map,water,picture,portrait,incident,insert};
 }

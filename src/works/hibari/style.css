@@ -1,0 +1,64 @@
+.week{--panel:#162e32;--line:#355055;--gold:#f7ce91;background:radial-gradient(ellipse at 20% 0,#244745,transparent 65%),#0c191f}
+.week h1{letter-spacing:.12em}
+.week #objective{background:#223939;padding:6px 12px}
+.week #file{width:min(630px,95vw);border-color:#978560}
+.week #fileBody>*{min-width:0}
+.week .apt-note,.week .apt-live{overflow-wrap:anywhere}
+.week .apt-row canvas{max-width:44%;max-height:140px;width:auto;border-radius:4px;object-fit:contain}
+.week .apt-row:has(canvas){justify-content:center}
+.week #map{width:100%;cursor:pointer}
+.week .map-legend{display:block;text-align:center;letter-spacing:0}
+.week #prompts{padding:8px 11px}
+.week #nearby{gap:6px}
+.week #nearby .week-primary{background:#f5d6a4;color:#202c2c;border-color:#ffe1aa;font-weight:600}
+.week #nearby .week-hot{color:#b6fae7;border-color:#74bfaf;background:#225049}
+.week .walkways{padding:7px 11px;display:flex;align-items:center;gap:5px;flex-wrap:wrap;border-top:1px solid var(--line)}
+.week .walkways:empty,.week .local-news:empty{display:none}
+.week .walkways button{font-size:12px;min-height:36px;background:#132629;padding:5px 10px;color:#d1e0de}
+.week .walkways button:hover{border-color:#e3bd8a}
+.week button.active{color:#ffe0a9;background:#534936;border-color:#9d8660}
+.week .local-news{padding:6px 14px;color:#c2dbcd;font-size:13px;background:#0e2025}
+.week .bell{color:#f5d599}
+.week .week-places,.week .neighbors,.week .week-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.week .week-tabs{grid-template-columns:repeat(6,minmax(0,1fr))}
+.week .week-places button,.week .neighbors button,.week .week-tabs button{display:grid;justify-items:center;padding:6px 3px;gap:3px;font-size:13px;align-content:center;min-width:0}
+.week .neighbors button{background:linear-gradient(150deg,#304548,#15262c);border-color:#49605a}
+.week .neighbors button:hover{background:#2d4644;border-color:#daba84}
+.week .neighbors canvas{height:76px;width:76px;border-radius:50%;background:#9eaf9e}
+.week .neighbors b{font-size:15px;letter-spacing:.08em}
+.week .neighbors small,.week .week-places small{color:#abcbc9}
+.week .neighbor-card{display:flex;align-items:center;gap:16px;background:#0d2228;padding:12px;border-radius:5px;white-space:pre-line}
+.week .neighbor-card canvas{width:78px;height:78px;border-radius:50%;background:#a8c2b4}
+.week .week-take{background:#0e262b;padding:12px;border-left:3px solid #deb984}
+.week .week-take button{width:100%;margin-top:8px}
+.week .week-take b{color:#ffdd99}
+.week .mirror-sign{display:inline-block;transform:scaleX(-1)}
+.week .apt-map{cursor:pointer}
+.week #file details{margin:0;padding:9px 4px;border-bottom:1px solid #52615c}
+.week #file details button{padding:5px 10px;margin:5px 6px 0 0;font-size:13px}
+.week #file details p{color:#dddfd2}
+.week .apt-live{display:block;border-bottom:1px solid #385356}
+.week #file .apt-dials{flex-wrap:nowrap}
+@media(max-width:650px){
+ .week .mission{gap:5px;flex-wrap:nowrap}
+ .week .mission h1{font-size:17px;letter-spacing:.03em}
+ .week .mission button{font-size:12px;min-height:37px;padding:4px 6px}
+ .week .walkways{padding:5px 7px;gap:4px}
+ .week .walkways button{font-size:11px;padding:5px 7px}
+ .week #prompts{padding:6px 7px}
+ .week #nearby button{min-height:36px;font-size:12px;padding:5px 7px}
+ .week .local-news{font-size:12px;padding:5px 8px}
+ .week .apt-map{width:100%}
+ .week .week-places,.week .neighbors,.week .week-tabs{gap:4px}
+ .week .week-places button{font-size:11px}
+ .week .neighbors canvas{height:56px;width:56px}
+ .week .neighbors small{font-size:10px}
+ .week .neighbor-card{font-size:13px;gap:10px}
+ .week .neighbor-card canvas{width:57px;height:57px}
+}
+@media(max-width:370px){
+ .week .mission h1{font-size:15px;letter-spacing:0}
+ .week .mission button{font-size:11px;padding:3px}
+ .week .mission{gap:4px}
+ .week .week-tabs button{font-size:12px}
+}

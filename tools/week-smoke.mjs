@@ -41,7 +41,10 @@ export async function checkWeek(browser,url,out){
   await p.setViewportSize({width:390,height:844});
   await time(null,16,55);await main('meeting');await close();assert.equal(await p.evaluate(()=>saw.engine.s.threads[0]),3);
   await go('r503');await tap('#watch');await press('tomorrow');await time(null,17,8);
-  await main('look');await press('dose');await press('enter');await close();
+  await main('look');await press('enter');
+  await tap('#estateMap');await fit();await shot('flat');await press('go-r503_work');
+  await main('look');await press('record');await close();
+  await main('go-r503');
   await p.reload();await ready();assert(await p.evaluate(()=>saw.engine.f.glass&&saw.engine.f.portrait&&saw.engine.unseen));
   for(let day=0;day<4;day++){await tap('#watch');await press('tomorrow');}
   await go('hall');await time(null,19,0);await main('album');await press('shutter');await shot('photo');await close();
@@ -60,6 +63,22 @@ export async function checkWeek(browser,url,out){
   await p.reload();await ready();assert.equal(await p.evaluate(()=>saw.engine.s.ending),2);
   await tap('#resetButton');await tap('#resetYes');await press('begin');await press('first-r503');await press('retreat');await press('take');
   assert(await p.evaluate(()=>saw.engine.s.first==='r503'&&!saw.engine.f.loop));
+  await close();
+  await go('r201');await main('look');await press('ambush');await press('enter');
+  assert.equal(await p.evaluate(()=>saw.engine.place),'r201_in');
+  await tap('#estateMap');await press('go-r201_work');
+  await main('look');await close();
+  await tap('#diary');await press('book');assert.match(await p.locator('#fileBody').textContent(),/配達順/);await close();
+  await main('go-r201');await go('shop');await time(null,17,12);
+  await main('p3');await press('follow');await press('shadow');await shot('key');await press('enter');
+  await tap('#estateMap');await press('go-r201_work');await time(null,18,55);
+  assert.equal(await p.evaluate(()=>saw.engine.here[0].act),'宿題');await fit();await shot('homework');
+  await p.reload();await ready();assert.equal(await p.evaluate(()=>saw.engine.place),'r201_work');
+  await tap('#watch');await press('wait120');
+  assert.equal(await p.evaluate(()=>saw.engine.s.alerts),1);await close();
+  await main('ambush');await press('enter');await tap('#estateMap');await press('go-r201_bed');
+  await time(null,21,50);await tap('#useDrug');await time(null,22,40);await shot('sleep');await main('p3');await close();
+  assert(!await p.evaluate(()=>saw.engine.unseen));await main('go-r201');
   assert.deepEqual(errors,[]);await context.close();
   console.log('Hibari: physical follow, seven days, two perspectives, live encounters, tower and ending passed.');
 }

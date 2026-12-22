@@ -1,5 +1,5 @@
 // The walkable graph is shared by the player, the residents and the two maps.
-// Portals connect distinct storeys. Doors are thresholds, not public interiors.
+import {homes,rooms} from './homes.js';
 export const sites={},edges={},ids=[];
 function add(id,name,art,x,y,level,short=name){
   sites[id]={id,name,art,x,y,level,short};
@@ -53,11 +53,29 @@ grounds.forEach((row,j)=>row.forEach((id,i)=>{
   if(j&&!(id==='bin'||id==='wash'))link(grounds[j-1][i],id,30);
 }));
 link('mail','entry');link('w1','path',25,'exit');link('e1','bike',25,'exit');
+export const publicIds=ids.slice();
+for(const [home,info] of Object.entries(homes)){
+  const f=sites[home].level;
+  const layout=rooms(home);
+  for(const {key,id,values:[label,art,x,y]} of layout){
+    add(id,info.n+'号室・'+label,art,10+(info.n%100-1)*5+x,2+(f-1)*6+y,f,label);
+    Object.assign(sites[id],{home,key,col:x,row:y});
+  }
+  for(const {key,id,values:[,,x,y]} of layout){
+    if(key==='in')link(home,id,60,'door');
+    else{
+      const next=layout.find(({values:[,,u,v]})=>x===1?u===1&&v===y+1:u===1&&v===y);
+      link(id,next.id,6,'indoors');
+    }
+  }
+}
 export const lookup=new Map(ids.map(id=>[sites[id].x+','+sites[id].y,id]));
 export function placeOf({x,y}){return lookup.get(x+','+y);}
 export function position(id,facing='east'){const {x,y}=sites[id];return {x,y,facing};}
 export function direction(a,b){
   const {x,y}=sites[a],other=sites[b];
+  if(a===other.home)return 'north';
+  if(b===sites[a].home)return 'south';
   if(a.startsWith('car')&&b.startsWith('car'))return null;
   if(edges[a].find(e=>e.to===b)?.via==='exit')return sites[a].level?'south':'north';
   return x===other.x?(other.y<y?'north':'south'):(other.x<x?'west':'east');
@@ -78,6 +96,7 @@ export function route(from,to,stairsOnly=false){
     if(at===to)break;
     for(const step of edges[at]){
       if(stairsOnly&&step.via==='lift')continue;
+      if(step.via==='door'&&sites[step.to].home&&sites[to].home!==at)continue;
       const dist=best[at]+step.seconds;
       if(dist<(best[step.to]??Infinity)){
         prior[step.to]={from:at,...step};best[step.to]=dist;pending.set(step.to,dist);
@@ -90,7 +109,7 @@ export function route(from,to,stairsOnly=false){
   cache.set(key,path);return path;
 }
 export function build(base){
-  const tiles=Array.from({length:21},(_,y)=>Array.from({length:9},(_,x)=>lookup.has(x+','+y)?'.':'#').join(''));
+  const tiles=Array.from({length:32},(_,y)=>Array.from({length:31},(_,x)=>lookup.has(x+','+y)?'.':'#').join(''));
   const zones=ids.map(id=>{const {name,x,y}=sites[id];return {name,rect:[x,y,1,1]};});
   return {schemaVersion:1,id:'hibari_week',name:'ひばり団地',tiles,zones,start:position('r502','south'),targets:[],
     flags:Object.fromEntries('started blocked drug glass portrait loop visitor pair bell water album track dock finished'.split(' ').map(k=>[k,false])),

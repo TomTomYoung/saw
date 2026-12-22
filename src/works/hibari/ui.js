@@ -1,11 +1,14 @@
+import {homes,addr} from './homes.js';
+import {roomText,recent,watching,homeSound} from './indoors.js';
+import {sleeping} from './routines.js';
 import {trace} from './traces.js';
 import {intro} from '../danchi/engine.js';
 import {art} from './art.js';
 import {people} from './lives.js';
 import {speeds} from './engine.js';
-import {sites,ids,edges,route,direction} from './plan.js';
-import {stories,lateLines,privateAt} from './neighbors.js';
-import {days,stamp,split,pad,DAY,WEEK,DOSE,morning,arrival,personAt} from './schedule.js';
+import {sites,edges,route,direction} from './plan.js';
+import {stories,lateLines} from './neighbors.js';
+import {days,stamp,split,pad,DAY,WEEK,DOSE,morning,arrival} from './schedule.js';
 const $=id=>document.getElementById(id);
 const leftLabel=value=>{const n=Math.ceil(value);return pad(Math.floor(n/60))+':'+pad(n%60);};
 const turns={north:'北',east:'東',south:'南',west:'西'};
@@ -55,7 +58,7 @@ export function attach({getEngine:E,render,save,audio,investigate}){
   zone.innerHTML='<div class="mission"><div><h1>天窓の向こう</h1></div><button id="diary">手帳</button><button id="neighbors">住人</button><button id="estateMap">団地図</button><button id="watch">待つ</button></div><div class="apt-strip"><strong id="localTime"></strong><span id="round"></span><button id="pace" title="時間の進む速さを変える">×1</button><button id="useDrug">透明になる</button></div><div class="apt-meter" hidden><i></i></div><p id="objective"></p>';
   $('resetButton').textContent='この作品を最初から';
   $('resetConfirm').querySelector('p').textContent='ひばり団地の七日間の記録を消しますか？';
-  $('help').replaceChildren(card('人物を押して話す。姿を消してから同じ人を押すと、独り言を聞けます。「後を追う」は出発直前まで待ち、次の行き先まで本人の通る道を歩きます。\n移動は下の二段のボタン、矢印キー、または団地図。階段の上下とエレベーターの階は、現地のボタンで選べます。\n標準では実時間1秒が団地の30秒です。会話中も、ページを閉じても時計が進みます。倍率ボタンで低速にもできます。'));
+  $('help').replaceChildren(card('住戸の前で鍵の音を待ち、住人が出入りする時に透明になって通れます。室内では間取り図で移動できます。薬が切れた時、同じ部屋に起きている人がいると見つかります。人物を押して話す。姿を消してから同じ人を押すと、独り言を聞けます。「後を追う」は出発直前まで待ち、次の行き先まで本人の通る道を歩きます。\n移動は下の二段のボタン、矢印キー、または団地図。階段の上下とエレベーターの階は、現地のボタンで選べます。\n標準では実時間1秒が団地の30秒です。会話中も、ページを閉じても時計が進みます。倍率ボタンで低速にもできます。'));
   const live=[file,$('bagDialog'),$('audioSettings')].map(d=>{
     const t=el('div','apt-live');d.querySelector('.file-head').after(t);return t;
   });
@@ -92,21 +95,23 @@ export function attach({getEngine:E,render,save,audio,investigate}){
   const mapCard=$('map');mapCard.width=600;mapCard.height=400;mapCard.tabIndex=0;
   mapCard.onclick=action(()=>{if(!E().f.finished)atlas();});
   mapCard.onkeydown=ev=>{if(ev.key==='Enter')mapCard.click();};
-  function atlas(level=sites[E().place].level){
+  function atlas(level=E().flat?'flat':sites[E().place].level){
     const e=E();
-    show('ひばり団地','区画を押すと、その場所まで道に沿って歩く。','三号棟と南庭　／　現在地　'+sites[e.place].name,'atlas');
+    show(level==='flat'?homes[e.flat].n+'号室の間取り':'ひばり団地','区画を押すと、その場所まで道に沿って歩く。','三号棟と南庭　／　現在地　'+sites[e.place].name,'atlas');
     const tabs=group('week-tabs',...[0,1,2,3,4,5].map(n=>btn(n?n+'階':'屋外',()=>atlas(n),'floor'+n,n===level?'active':'')));
+    if(e.flat)tabs.prepend(btn('室内',()=>atlas('flat'),'floorflat',level==='flat'?'active':''));
     const c=el('canvas','apt-map');c.width=600;c.height=400;
     const geo=map(c,level);
     c.onclick=actionPoint;
     function actionPoint(ev){
       const r=c.getBoundingClientRect(),x=(ev.clientX-r.left)*600/r.width,y=(ev.clientY-r.top)*400/r.height;
-      const pair=Object.entries(geo).find(([,v])=>Math.abs(x-v[0])<(level?41:58)&&Math.abs(y-v[1])<34);
+      const pair=Object.entries(geo).find(([,v])=>Math.abs(x-v[0])<(level==='flat'?82:level?41:58)&&Math.abs(y-v[1])<34);
       if(pair)action(()=>go(pair[0]))();
     }
     const list=el('div','week-places');
     for(const id of Object.keys(geo)){
-      const sec=route(e.place,id).seconds,b=travel(id);
+      const sec=route(e.place,id).steps.reduce((sum,step)=>sum+(step.via==='door'?4:step.seconds),0);
+      const b=travel(id,e.flat===id?'廊下に出る':sites[id].name);
       b.append(el('small','',sec?Math.floor(sec/60)+'分'+pad(sec%60)+'秒':'現在地'));
       b.disabled=!sec;list.append(b);
     }
@@ -124,7 +129,7 @@ export function attach({getEngine:E,render,save,audio,investigate}){
   function blocked(){
     const room=E().place==='r503';
     show(room?'五〇三のドア':'赤い封鎖テープ',room?'ノックの返事は澪の声じゃなかった。\n「ごめんなさい。今は誰も入れるなって」\n梓さんが細く開けた扉の向こうに、僕の切りかけの髪が落ちていた。':'鎖で閉じられた引き戸の前に、管理人の戸田さんがいる。\n「割れたガラスがある。鍵は朝、回収の立ち会いに来る人にしか渡せないんだよ」');
-    body.append(card('いったん、家に帰ろう。手をポケットに突っ込んだとき、澪が僕に預けた銀の箱を思い出した。'),btn('自宅へ引き返す',()=>go('r502',true),'retreat','gold'),done('ここに残る'));
+    body.append(card('いったん、家に帰ろう。手をポケットに突っ込んだとき、澪が僕に預けた銀の箱を思い出した。'),btn('自宅へ引き返す',()=>go('r502_work',true),'retreat','gold'),done('ここに残る'));
   }
   function home(){
     const e=E();
@@ -161,6 +166,12 @@ export function attach({getEngine:E,render,save,audio,investigate}){
     const e=E(),n=knock?e.local:e.here.find(p=>p.id===id);
     if(!n||n.id!==id||knock&&e.unseen){lost();return;}
     const p=people[id],hidden=e.unseen,first=lateLines[id][e.today];
+    if(e.flat){
+      e.observe(n,2);
+      show(p.full,n.moving?'足音が遠ざかる。':watching(id,e.place,n.act),sites[e.place].name+'　／　'+n.act);
+      if(!sleeping(n.act))body.append(btn('立ち去るところを追う',()=>follow(id),'follow','gold'));
+      body.append(done('そっと離れる'));return;
+    }
     e.observe(n,hidden?2:1);
     show(p.full,hidden?'足音を立てずに近づいた。\n\n「'+p.aside+'」':'「'+first+'」\n\n「'+p.speech+'」',
       (hidden?'聞き耳':'会話')+'　／　'+p.role);
@@ -175,6 +186,8 @@ export function attach({getEngine:E,render,save,audio,investigate}){
   }
   function follow(id){
     const e=E(),p=people[id],result=e.follow(id);
+    if(e.panel){render();return;}
+    if(result.kind==='threshold'){render();threshold();return;}
     if(result.kind==='gone'){lost();return;}
     render();
     if(result.kind==='ready'||result.kind==='seen'){
@@ -232,8 +245,9 @@ export function attach({getEngine:E,render,save,audio,investigate}){
   function observed(r){
     const {d}=split(r.time),p=people[r.id];
     const view=detail(stamp(r.time,true)+'　'+sites[r.at].name+'　'+['目撃','会話','聞き耳'][r.mode],
-      r.act+(r.mode===2?'\n「'+p.aside+'」':r.mode===1?'\n「'+lateLines[p.id][d]+'」\n「'+p.speech+'」':''));
-    view.append(travel(r.at,'この場所へ歩く'));
+      r.act+(sites[r.at].home?'\n'+watching(r.id,r.at,r.act):r.mode===2?'\n「'+p.aside+'」':r.mode===1?'\n「'+lateLines[p.id][d]+'」\n「'+p.speech+'」':''));
+    const flat=sites[r.at].home;
+    view.append(flat&&flat!==E().flat?travel(flat,'この家の玄関前へ',true):travel(r.at,'この場所へ歩く'));
     if(E().f.loop&&!E().f.finished)view.append(btn('今いる場所でこの時刻へ',()=>jump(r.time)));
     return view;
   }
@@ -322,6 +336,7 @@ export function attach({getEngine:E,render,save,audio,investigate}){
     show('僕の一週間','日曜の夜、九時十七分。澪の櫛が止まり、下でガラスの割れる音がした。','捜索手帳　／　三号棟');
     body.append(card(objective(e)),row(btn('住人の目撃記録',roster),btn('二人の会話',threads)));
     if(f.album)body.append(btn('上映会の集合写真',album,'album'));
+    if(Object.keys(s.rooms).length)body.append(btn('部屋で見たもの',roomBook,'book'));
     if(s.notice)body.append(detail('管理事務所の掲示',stills.office));
     if(f.glass||f.portrait)body.append(btn('事件の記録を開く',proof,'proof'));
     if(f.visitor)body.append(btn('訪問者の話を読み返す',visitor,'recall'));
@@ -367,20 +382,102 @@ export function attach({getEngine:E,render,save,audio,investigate}){
   function evidence(room){
     show(room?'鏡台の裏':'一分三十四秒の差',room?'写真立ての裏に、姉の字で「開店祝い」。看板の横の澪は、左耳に三日月を着けている。\n\n窓から、鏡越しに向かいの一号棟が見えた。外からのぞけば、ちょうどこの椅子の後ろに立つ澪が映る。':'最初の映像。割れた天窓の下に澪がいる。\n\n九時十八分三十六秒。そこへもう一人、澪が駆け込んだ。二人が重なった瞬間、画面が白く飛ぶ。\n\n映像が戻ったとき、床のガラスの粉に、細い筋が二本、引き戸まで続いていた。','事件の記録');
     if(room)body.append(insert(10,'五〇三号室の鏡台'));
-    body.append(proofCard(room?'mio':'snap'),done('記録して外へ戻る'));
+    body.append(proofCard(room?'mio':'snap'),done(room?'鏡台から離れる':'記録して外へ戻る'));
+  }
+  function chooseOpening(){
+    const e=E();
+    if(!e.nextOpening()){
+      show('今週はもう足音がない','日曜の終わりを越えて、もう一度この戸を訪ねてみよう。');
+      body.append(btn('時計を見る',clock,'clock'),done());return;
+    }
+    audio.phrase([57,69],.11,'felt');render();threshold();
+  }
+  function slip(){
+    const e=E(),id=e.place,door=e.door;
+    if(id!=='r502'&&(!door||door.end-e.s.time<4)){lost('戸が閉まった。次の出入りを待とう。');return;}
+    if(id!=='r502'&&!e.unseen)e.dose();
+    if(id!=='r502'&&e.s.left<=4){lost('指先に色が戻りかけている。今は通れそうにない。');return;}
+    go(addr(id,'in'));
+  }
+  function threshold(){
+    const e=E(),id=e.place,u=homes[id],n=e.door,local=e.local;
+    if(!u)return;
+    lastDoor=accessKey(e);
+    const sound=n?(n.held?'ゴムのくさびで戸が押さえてある。奥で風が通る。':
+      people[n.id].name+(n.entering?'が鍵を回した。荷物を抱えたまま背中で戸を押さえている。':'が出てきた。戸がゆっくり戻ってくる。')):
+      id==='r502'?'自分の鍵で開けられる。':local?'鍵が掛かっている。中からかすかに物音がする。':'ノブを引いた。鍵が掛かっている。';
+    show(u.n+'号室　'+u.name,sound,'三号棟　／　玄関前','threshold');
+    if(id==='r502')body.append(btn('自宅に入る',slip,'enter','gold'),travel('r502_work','机まで行く',true));
+    else if(e.f.drug){
+      if(n){
+        const left=el('p','door-clock');body.append(left);
+        body.append(btn(e.unseen?(n.entering?'すぐ後ろから一緒に入る':'戸が閉まる前に入る'):'透明になって入り込む',slip,'enter','gold'));
+      }else{
+        body.append(btn('次に鍵が回るまで待つ',chooseOpening,'ambush','gold'),
+          card('戸が動いたら、透明になって隙間を通れる。出入りを待つと時間が進み、鍵の音で時計が低速になる。'));
+      }
+      if(local&&!e.unseen)body.append(btn('呼び鈴を押す',()=>talk(local.id,true),'knock'));
+      body.append(btn('時刻を選ぶ',clock,'clock'));
+    }else body.append(travel('r502_work','自宅の机まで戻る',true));
+    if(u.shared||id==='r503')body.append(card(id==='r503'?'貼り紙に「しばらくお休みします」。姉の梓さんが合鍵を持っている。':u.entry));
+    if(trace(id,e.s.time))body.append(card(trace(id,e.s.time)));
+    body.append(done('廊下に戻る'));updateTime();
+  }
+  function indoor(){
+    const e=E(),p=sites[e.place],u=homes[e.flat];
+    if(!e.examine()){render();return;}
+    if(e.place==='r502_work'){home();return;}
+    show(p.key==='work'?u.item:p.short,roomText(e.place,e.s.time),u.n+'号室　／　'+u.name);
+    const mark=recent(e.place,e.s.time);
+    if(mark)body.append(card(mark));
+    if(p.key==='work'){
+      body.append(detail(u.extra,u.more));
+      if(e.place==='r503_work'){
+        body.append(btn(e.f.portrait?'写真を見返す':e.unseen?'鏡台の写真を記録する':'透明になって写真を記録する',()=>{
+          if(!e.unseen&&!e.f.portrait)e.dose();
+          if(e.f.portrait||e.collect()){audio.chime(true);evidence(true);}
+        },'record','gold'));
+      }
+    }
+    if(p.key==='in')body.append(travel(e.flat,'鍵を開けて外へ'));
+    for(const n of e.here)body.append(btn(people[n.id].name+'の様子を見る',()=>talk(n.id),'p'+n.id));
+    body.append(btn('間取りを見る',()=>atlas('flat'),'plan'),done());
+  }
+  function roomBook(){
+    const e=E(),visits=Object.entries(e.s.rooms);
+    show('部屋で見たもの','足を踏み入れ、実際に調べた場所だけを書いてある。','捜索手帳　／　室内');
+    for(const [home,u] of Object.entries(homes)){
+      const notes=visits.filter(([at])=>sites[at].home===home);
+      if(!notes.length)continue;
+      const page=detail(u.n+'号室　'+u.name+'　'+notes.length+'か所','');
+      for(const [at,time] of notes){
+        const p=sites[at];
+        page.append(card(stamp(time,true)+'　'+(p.key==='work'?u.item:p.short)+'\n'+roomText(at,time)));
+        if(p.key==='work')page.append(detail(u.extra,u.more));
+      }
+      if(!e.f.finished)page.append(travel(home,'玄関前へ歩く',true));
+      body.append(page);
+    }
+    body.append(done());
+  }
+  function discovered(visit){
+    for(const d of document.querySelectorAll('dialog[open]'))if(d!==file)d.close();
+    show('「ちょっと、誰？」','声のした方を振り向いた。'+E().witness+'と目が合った。\n\n慌てて廊下に飛び出した。背中で鍵が掛かる音を聞いた。','透明薬の効き目が切れた');
+    body.append(card('同じ部屋に起きている人がいると姿を見られる。別の部屋や、留守になった家なら薬が切れても探せる。'));
+    if(visit)body.append(btn('振り返る',visitor,'whoNext','gold'));
+    else body.append(btn('玄関を見直す',threshold,'again'),done('廊下へ'));
   }
   function door(){
-    const e=E(),room=e.place==='r503';
-    if(room?e.f.portrait:e.f.glass){evidence(room);return;}
-    if(!e.f.drug){show('自宅の机','澪から預かった銀の箱がある。');body.append(travel('r502','自宅へ',true));return;}
+    const e=E();
+    if(e.f.glass){evidence(false);return;}
+    if(!e.f.drug){show('自宅の机','澪から預かった銀の箱がある。');body.append(travel('r502_work','机の前へ',true));return;}
     lastDoor=accessKey(e);
-    show(room?'ひばり理容':'ゴミ捨て場の引き戸',e.open?
-      (room?'梓さんは窓際で鉢の土を入れ替えている。玄関が開け放たれている。':'フミさんが台車を外へ運び出す。引き戸の向こうに防犯モニターが見える。'):
-      (room?'鍵が掛かっている。ドアの内側に「しばらくお休みします」。梓さんの字だ。':'鎖には南京錠が掛かっている。戸の脇に、回収車が来る朝は清掃員が立ち会うとある。'),'現地　／　'+sites[e.place].name,'door');
+    show('ゴミ捨て場の引き戸',e.open?'フミさんが台車を外へ運び出す。引き戸の向こうに防犯モニターが見える。':
+      '鎖には南京錠が掛かっている。戸の脇に、回収車が来る朝は清掃員が立ち会うとある。','ゴミ捨て場','door');
     if(e.open){
-      if(e.unseen)body.append(btn(room?'鏡台のそばへ':'録画を調べる',()=>{
+      if(e.unseen)body.append(btn('録画を調べる',()=>{
         if(!e.collect()){door();return;}
-        audio.chime(true);evidence(room);
+        audio.chime(true);evidence(false);
       },'enter','gold'));
       else body.append(btn('透明になる',dose,'dose','gold'));
     }else body.append(btn('ここで待つ',clock,'clock'));
@@ -539,17 +636,13 @@ export function attach({getEngine:E,render,save,audio,investigate}){
   }
   function look(){
     const e=E(),id=e.place,p=sites[id];
-    if(id==='r502'){home();return;}
-    if(id==='r503'||id==='bin'){door();return;}
+    if(e.flat){indoor();return;}
+    if(homes[id]){threshold();return;}
+    if(id==='bin'){door();return;}
     if(id==='tower'){tower();return;}
     if(p.art===10||p.art===11){lift();return;}
     if(e.greeting){greeting();return;}
-    if(id[0]==='r'&&id!=='roof'){
-      const owner=people.find(v=>v.home===id),resident=owner?personAt(owner.id,e.s.time):null;
-      show(p.short+'号室',trace(id,e.s.time)||(owner?'表札は「'+owner.full+'」。\n'+(resident.private?privateAt(resident):'外出中らしい。玄関の奥は静かだ。'):
-        ({r104:'自治会の備品室。すりガラス越しに、折り畳み椅子が何脚も重ねてある。',r204:'郵便受けにガムテープが貼られている。転居のお知らせが下がっていた。',r304:'ドアに「ピアノ運びは東口から」と書いた貼り紙。',r404:'カーテンを外した部屋。工事用の養生テープが新しい。',r501:'窓ガラスに映る五〇三号室の鉢植え。朝だけ、ここを小さな車輪が通る。',r504:'新聞受けに折り目の付いた朝刊。東階段には配達袋の赤い糸。'}[id]||'表札は掛かっていない。')));
-      if(e.local&&!e.unseen)body.append(btn('呼び鈴を押す',()=>talk(owner.id,true),'knock'));
-    }else{
+    {
       let text=stills[id]||'手すり越しに干した布団が見える。時々、扉の開く音がする。';
       if(id==='tap')text=e.unseen?'水の粒が空中で割れた。そこに僕の手の甲がある。向こうが透けて見えても、水は僕の形に沿ってこぼれる。':'水を飲んだ。蛇口の水が僕の手の甲で弾け、足元に落ちた。';
       if(p.art===15)text=id[0]==='e'?'自転車置場に近い東階段。手すりに新聞のインクが薄く付いている。':'西階段は屋上まで続く。どこかの家から、醤油の焦げる匂いがする。';
@@ -569,11 +662,17 @@ export function attach({getEngine:E,render,save,audio,investigate}){
   function objective(e){
     const f=e.f;
     if(f.finished)return '七日間を抜けた。結末と住人の記録を読み返せます。';
+    if(e.flat){
+      if(e.place==='r503_work'&&!f.portrait)return '鏡台の脇に写真が立ててある。';
+      if(e.flat==='r502')return f.drug?'自宅。玄関から共用廊下に戻れる。':'澪に預かった銀の箱は僕の机の中だ。';
+      return e.unseen?'隣の部屋の音を聞き、薬が切れる前に距離を取ろう。':'姿が見えている。起きている人と同じ部屋に入ると見つかる。';
+    }
+    if(e.door&&f.drug)return '戸が動いた。今なら透明になって中に入れる。';
     if(!f.blocked)return '日曜日、割れた天窓。';
     if(!f.drug)return '自宅に澪の預かり物がある。';
     if(e.greeting)return '朝刊の航だ。五階のエレベーターが開く。';
     if(e.encounter)return e.encounter.title+'　／　二人の話し声が聞こえる。';
-    if(e.open&&e.place!=='tower')return '戸が開いている。こちらの姿は見えているだろうか。';
+    if(e.open&&e.place==='bin')return '戸が開いている。こちらの姿は見えているだろうか。';
     if(f.loop&&!f.visitor)return '銀の腕時計が動き始めた。時刻を選んで針を合わせてみよう。';
     if(!f.glass&&!f.portrait)return '天窓の下と澪の部屋。鍵を持つ人の足取りを追う。';
     if(!f.glass)return '清掃のフミさんが引き戸を開けるのは、どの朝だろう。';
@@ -602,21 +701,24 @@ export function attach({getEngine:E,render,save,audio,investigate}){
       n.hidden=!f.started||f.finished;
       if(!n.hidden&&n.closest('dialog').open)n.textContent=now+(e.unseen?'　透明 '+leftLabel(s.left):'')+'　×'+s.speed;
     }
+    const countdown=body.querySelector('.door-clock');
+    if(countdown&&e.door)countdown.textContent='戸が閉まるまで　'+leftLabel(e.door.end-s.time);
     const spray=body.querySelector('.apt-water');if(spray&&file.open)water(spray);
     const ring=e.ringing;
     const chime=ring?[e.s.pass,ring.i,ring.local].join('/'):'';
     if(chime&&lastChime!==chime&&!f.finished)audio.phrase(ring.local?[87,91]:[79],.16,'bell');
     lastChime=chime;
   }
-  const accessKey=e=>[e.place,e.unseen,e.open,e.greeting,e.s.tag].join('/');
+  const accessKey=e=>[e.place,e.unseen,e.open,e.door?.start,e.greeting,e.s.tag].join('/');
   const sceneKey=e=>[accessKey(e),e.ringing?.at,e.ringing?.to,e.encounter?.id,e.gathered,e.local?.id,e.today,
-    e.here.map(n=>n.id+n.act).join('/'),e.f.pair,e.f.bell,e.f.track,e.f.dock].join(':');
+    e.sounds.map(n=>n.place+n.act).join(','),e.here.map(n=>n.id+n.act).join('/'),e.f.pair,e.f.bell,e.f.track,e.f.dock].join(':');
   function refresh(){
     const e=E(),f=e.f,p=sites[e.place],face=e.state.location.facing;
     const area=$('nearby');area.replaceChildren();notice.replaceChildren();paths.replaceChildren();
     $('objective').textContent=objective(e);$('position').textContent=turns[face]+'向き';
     $('modeName').textContent=f.finished?'終幕':e.unseen?'透明':'探索中';
-    document.querySelector('.map-card .card-title span').textContent=p.level?'三号棟　'+p.level+'F':'屋外';
+    $('estateMap').textContent=e.flat?'間取り':'団地図';
+    document.querySelector('.map-card .card-title span').textContent=e.flat?homes[e.flat].n+'号室':p.level?'三号棟　'+p.level+'F':'屋外';
     $('route').textContent=e.hint||'';
     $('route').hidden=!e.hint;
     if(f.finished){
@@ -624,14 +726,22 @@ export function attach({getEngine:E,render,save,audio,investigate}){
       area.append(btn('結末を読み返す',ending,'ending'));
       document.querySelectorAll('[data-move],#inspectButton').forEach(b=>b.disabled=true);
     }else{
-      const focus=(p.art===10||p.art===11)?'エレベーター':e.place==='r502'?'自宅の机':e.place==='bin'?'引き戸':e.place==='r503'?'澪の玄関':e.place==='tower'?'芝生':e.place==='office'?'掲示板':'周囲';
+      const focus=p.home?(p.key==='work'?homes[e.flat].item:p.short):homes[e.place]?'玄関':(p.art===10||p.art===11)?'エレベーター':e.place==='r502'?'自宅の机':e.place==='bin'?'引き戸':e.place==='r503'?'澪の玄関':e.place==='tower'?'芝生':e.place==='office'?'掲示板':'周囲';
       area.append(btn(focus+'を調べる',look,'look','week-primary'));
+      if(homes[e.place]){
+        if(e.place==='r502'||e.door&&f.drug)area.append(btn(e.unseen||e.place==='r502'?'中に入る':'透明になって入る',slip,'enter','week-hot'));
+        else if(f.drug)area.append(btn('鍵の音を待つ',chooseOpening,'ambush','week-hot'));
+      }
+      if(e.flat){
+        area.append(travel(e.flat,'廊下へ出る'));
+        if(e.flat==='r502'&&!f.drug&&p.key!=='work')area.append(travel('r502_work','僕の机へ',true));
+      }
       if(e.greeting)area.append(btn('航を見る',()=>e.vantage===0&&!e.unseen?lift():greeting(),'witness','week-hot'));
       if(e.f.pair&&e.f.bell&&e.greeting)area.append(btn('鈴を使う',compare,'clip','week-hot'));
       if(e.ringing)area.append(btn('♫ 鈴の音を追う',sound,'sound','week-hot'));
       if(e.gathered&&!e.f.album)area.append(btn('集合写真の輪に近づく',album,'album','week-hot'));
       if(e.encounter)area.append(btn('二人の話を聞く',meeting,'meeting','week-hot'));
-      for(const n of e.here)area.append(btn(people[n.id].name+(e.unseen?'に聞き耳':'と話す'),()=>talk(n.id),'p'+n.id));
+      for(const n of e.here)area.append(btn(people[n.id].name+(e.flat?'の様子を見る':e.unseen?'に聞き耳':'と話す'),()=>talk(n.id),'p'+n.id));
       const resident=e.local;
       if(resident&&!e.unseen)area.append(btn('呼び鈴を押す',()=>talk(resident.id,true),'knock'));
       area.append(btn('ここで待つ',clock,'wait'));
@@ -640,13 +750,14 @@ export function attach({getEngine:E,render,save,audio,investigate}){
         notice.textContent=here.map(n=>people[n.id].name+'　'+n.act).join('　／　');
         if(!file.open&&!$('bagDialog').open)here.forEach(n=>e.observe(n));
       }
+      for(const n of e.sounds)notice.append(el('span','bell','　'+sites[n.place].short+'から'+homeSound(n)));
       if(e.ringing)notice.append(el('span','bell',e.ringing.local?'　チリン、チリン。すぐ近い。':'　チリン……遠くで鈴が鳴った。'));
       if(p.art===11){
         paths.append(el('small','','行先階'));
         for(let i=1;i<=5;i++)paths.append(btn(i+'階',()=>go('car'+i),'car'+i,i===p.level?'active':''));
       }
       for(const step of edges[e.place]){
-        if(step.via==='lift')continue;
+        if(step.via==='lift'||step.via==='door')continue;
         const target=sites[step.to],dir=direction(e.place,step.to);
         const label=step.via==='stairs'?(dir==='north'?'上る　':'下りる　'):
           step.via==='exit'?'通り抜け　':turns[dir]+'　';
@@ -657,13 +768,14 @@ export function attach({getEngine:E,render,save,audio,investigate}){
     last=sceneKey(e);
     const panel=e.panel;e.panel=null;
     if(!f.started&&!file.open)opening();
+    else if(panel==='caught'||panel==='caughtVisitor')discovered(panel==='caughtVisitor');
     else if(panel==='look')look();
     else if(panel?.startsWith('p'))talk(Number(panel.slice(1)));
     else if(panel==='visitor')visitor();
     else if(panel==='loop'||panel==='again'){
       for(const d of document.querySelectorAll('dialog[open]'))if(d!==file)d.close();
       loop(panel==='again');
-    }else if(file.open&&lastDoor!==accessKey(e)&&['door','lift','tower'].includes(active))({door,lift,tower})[active]();
+    }else if(file.open&&lastDoor!==accessKey(e)&&['door','lift','tower','threshold'].includes(active))({door,lift,tower,threshold})[active]();
     updateTime();
   }
   function tick(){

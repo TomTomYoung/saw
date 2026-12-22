@@ -57,6 +57,8 @@ node tools/create-fixtures.mjs
 
 ## ひばり団地
 
-`assets/danchi/` に本作のために生成した六枚の WebP 画像を収録しました。estate.webp は団地の八つの場所、mirror.webp は散髪、銀の箱、鏡台の場面、people.webp は住人四人と澪、訪問者です。新版の floors.webp は棟内と屋上、street.webp は商店と屋外、residents.webp は新しい住人八人の立ち絵です。人物の背景は透過しています。
+`assets/danchi/` に本作のために生成した十一枚の WebP 画像を収録しました。estate.webp は団地の八つの場所、mirror.webp は散髪、銀の箱、鏡台の場面、people.webp は住人四人と澪、訪問者です。新版の floors.webp は棟内と屋上、street.webp は商店と屋外、residents.webp は新しい住人八人の立ち絵です。人物の背景は透過しています。
+
+室内の背景は homes.webp に玄関、台所、洗面所、居間、寝室、ベランダなど九景、workrooms.webp に十二人の部屋、annex.webp に共用の六室と五階の二戸に使う三景を収めました。居間や台所の家具は住戸間で一部共通です。atdesk.webp と asleep.webp は作業中と就寝中の十二人をそれぞれ四列三段で収めた透過画像です。
 
 新版は `src/works/hibari/art.js`、初版は `src/works/danchi/art.js` で時刻に応じて背景を調光し、人物の位置と水しぶきを描きます。左右の違いを読み取る横顔は同じ SVG を左右反転して使います。曲「七日ぶんの夕立」は `src/score.js` に収録しています。

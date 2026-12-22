@@ -2,13 +2,21 @@ import {assetUrl} from '../../resources.js';
 import {people} from './lives.js';
 import {sites,adjacent,edges,corridor,grounds} from './plan.js';
 import {split} from './schedule.js';
+import {rooms,homes} from './homes.js';
+import {sleeping} from './routines.js';
 import {hull} from './engine.js';
-export const images=['estate','people','mirror','floors','street','residents'].map(name=>'assets/danchi/'+name+'.webp');
+export const images=['estate','people','mirror','floors','street','residents','homes','workrooms','annex','atdesk','asleep'].map(name=>'assets/danchi/'+name+'.webp');
 export const cover=()=>'<img class="estate-cover" alt="" src="'+assetUrl(images[2])+'">';
 const crops=[[2,1,331,744],[347,1,307,741],[693,1,330,748],[3,770,330,763],[345,771,306,760],[635,770,388,762]];
 export function art(getEngine){
   const sheets=images.map(src=>{const im=new Image();im.src=assetUrl(src);return im;});
   function scene(g,i,flip=false){
+    if(i>=30){
+      const src=sheets[i<40?6:i<60?7:8];if(!src.naturalWidth)return;
+      const k=i-(i<40?30:i<60?40:60),w=src.width/3,h=src.height/(i>=40&&i<60?4:3);
+      g.drawImage(src,(k%3)*w+3,Math.floor(k/3)*h+3,w-6,h-6,0,0,800,400);
+      return;
+    }
     if(i>=10&&i<=18||i>=20&&i<=28){
       const image=sheets[i<20?3:4],k=i%10;if(!image.naturalWidth)return;
       const w=image.width/3,h=image.height/3;
@@ -121,6 +129,19 @@ export function art(getEngine){
     const draw=()=>{const g=c.getContext('2d');g.clearRect(0,0,144,144);actor(g,actorId(id),72,334,323,id%2===1);};
     const sheet=sheets[id<4?1:5];draw();if(!sheet.complete)sheet.addEventListener('load',draw,{once:true});return c;
   }
+  function domestic(g,n,p,time){
+    const asleep=sleeping(n.act),sheet=sheets[asleep?10:9];
+    if(!sheet.naturalWidth)return false;
+    if(!asleep&&!['work','l'].includes(p.key))return false;
+    const col=n.id%4,row=Math.floor(n.id/4),w=sheet.width/4,h=sheet.height/3;
+    const width=asleep?570:244,height=width*h/w;
+    const x=asleep?387:214,y=asleep?370+Math.sin(time/4)*1.7:365;
+    g.save();
+    if(asleep)g.filter='brightness(68%)';
+    g.fillStyle='#14172055';g.beginPath();g.ellipse(x,y-6,width*.43,13,0,0,7);g.fill();
+    g.drawImage(sheet,col*w+2,row*h+2,w-4,h-4,x-width/2,y-height,width,height);
+    g.restore();label(g,people[n.id].name+'　'+n.act,x,Math.max(54,y-height-5),16,'#ffe8bb');return true;
+  }
   function paint(canvas){
     const e=getEngine(),p=sites[e.place],s=e.s,face=e.state.location.facing,here=e.here;
     const g=canvas.getContext('2d'),hour=split(s.time).t/3600;
@@ -131,11 +152,20 @@ export function art(getEngine){
       if(face==='south')art=18;
       flip=face==='west';
     }
-    if(p.id.startsWith('r')&&p.id!=='roof'&&face==='south'&&p.id!=='r502')art=12;
-    if(p.id==='r503'&&e.open)art=9.5;
-    const key=[p.id,art,flip,night,dusk,e.unseen,e.open,e.f.finished].join('/');
+    if(!p.home&&p.id.startsWith('r')&&p.id!=='roof'&&face==='south'&&p.id!=='r502')art=12;
+    if(homes[p.id]&&e.open&&p.id!=='r502')art=30;
+    const sleeper=here.find(n=>sleeping(n.act));
+    if(homes[p.id]&&[1,0].includes(art))art=14;
+    const key=[p.id,art,flip,night,dusk,hour<7,e.unseen,e.open,e.f.finished,!!sleeper].join('/');
     if(key!==last){
-      const b=back.getContext('2d');b.clearRect(0,0,800,400);scene(b,art,flip);
+      const b=back.getContext('2d');b.clearRect(0,0,800,400);
+      if(sleeper&&p.key==='bed'){
+        // Keep the window and the walls of this very room behind the occupied futon.
+        b.save();b.scale(1,1.45);scene(b,art,flip);b.restore();
+        b.fillStyle='#806e4f';b.fillRect(0,263,800,138);
+        b.strokeStyle='#423f33';b.lineWidth=4;
+        for(const x of [126,678]){b.beginPath();b.moveTo(x,263);b.lineTo(x+(x-400)*.4,400);b.stroke();}
+      }else scene(b,art,flip);
       if(!e.f.finished){
         if(night||dusk){
           b.save();b.globalCompositeOperation='multiply';b.fillStyle=night?'#505987':hour<7?'#b5c7e1':'#ffba8f';b.fillRect(0,0,800,400);
@@ -160,9 +190,14 @@ export function art(getEngine){
     g.drawImage(back,0,0);
     if(e.f.finished){actor(g,4,460,552,490,true);return;}
     if(p.id==='tower'&&e.open)spray(g,s.time);
+    if(sleeper){
+      g.fillStyle='#10163796';g.fillRect(0,0,800,400);
+    }
+    if(e.door)label(g,e.door.held?'換気中':e.door.entering?'鍵が回る　帰宅':'ドアが開く　外出',400,41,18,'#f9e7bf');
     const group=here.length;
     here.forEach((n,k)=>{
       const w=800/group,center=w*(k+.5),walk=n.moving;
+      if(!walk&&p.home&&domestic(g,n,p,s.time))return;
       const height=Math.min(279,1.85*w)*(n.id===4?.85:1);
       const x=center+(walk?Math.min(w*.33,123)*(n.progress-.5):7*Math.sin(n.progress*6+n.id));
       const y=347+(walk?2*Math.sin(s.time*.74):0);
@@ -175,34 +210,39 @@ export function art(getEngine){
     if(next)label(g,'↑  '+next.name,400,385,16,'#e6f0ed');
   }
   for(const im of sheets)im.addEventListener('load',()=>{last='';paint(document.getElementById('dungeon'));});
-  function map(canvas,level=sites[getEngine().place].level){
+  function map(canvas,level=getEngine().flat?'flat':sites[getEngine().place].level){
     const e=getEngine(),g=canvas.getContext('2d');
-    const geo={},ground=!level;
+    const geo={},ground=!level,flat=level==='flat'||(level===undefined&&e.flat);
     g.save();g.scale(canvas.width/600,canvas.height/400);
     g.fillStyle='#10272b';g.fillRect(0,0,600,400);
-    if(ground){
+    if(flat){
+      for(const {id} of rooms(e.flat)){
+        const p=sites[id];geo[id]=[300+(p.col-1)*190,67+p.row*80];
+      }
+      geo[e.flat]=[300,375];
+    }else if(ground){
       grounds.forEach((row,y)=>row.forEach((p,x)=>geo[p]=[64+118*x,79+88*y]));
     }else{
       corridor(level).forEach((p,i)=>geo[p]=[51+i*83,199]);
       for(let i=1;i<=4;i++)geo['r'+level+'0'+i]=[51+83*(i<3?i:i+1),108];
       geo['car'+level]=[300,292];if(level===1)geo.mail=[217,292];if(level===5)geo.roof=[51,108];
     }
-    g.fillStyle='#b7cec5';g.font='600 20px sans-serif';g.fillText(ground?'南庭と商店街　↑ 三号棟':'三号棟　'+level+' 階',18,30);
+    g.fillStyle='#b7cec5';g.font='600 20px sans-serif';g.fillText(flat?homes[e.flat].n+'号室　'+homes[e.flat].name:ground?'南庭と商店街　↑ 三号棟':'三号棟　'+level+' 階',18,30);
     g.strokeStyle='#648783';g.lineWidth=4;
     for(const [id,[x,y]] of Object.entries(geo))for(const step of edges[id]){
       if(!geo[step.to])continue;g.beginPath();g.moveTo(x,y);g.lineTo(...geo[step.to]);g.stroke();
     }
     g.textAlign='center';
     for(const [id,[x,y]] of Object.entries(geo)){
-      const current=id===e.place,w=ground?109:75;
+      const current=id===e.place,w=flat?162:ground?109:75;
       g.beginPath();g.roundRect(x-w/2,y-23,w,46,6);g.fillStyle=current?'#ffd096':id[0]==='r'?'#314547':'#285052';g.fill();
-      const name=sites[id].short.replace('エレベーター','EV').replace('の廊下','').replace('コインランドリー','洗濯店').replace('東の自転車置場','東車庫').replace('佐久間輪業','輪業').replace('中庭のベンチ','中庭').replace('給水塔の芝生','給水塔').replace('向かいの一号棟','一号棟');
+      const name=id===e.flat?'共用廊下へ':sites[id].short.replace('エレベーター','EV').replace('の廊下','').replace('コインランドリー','洗濯店').replace('東の自転車置場','東車庫').replace('佐久間輪業','輪業').replace('中庭のベンチ','中庭').replace('給水塔の芝生','給水塔').replace('向かいの一号棟','一号棟');
       g.font='600 '+(name.length>4?18:21)+'px sans-serif';g.fillStyle=current?'#163033':'#e8f1df';g.fillText(name,x,y+7,w-6);
       if(current){
         g.fillStyle='#ffd096';g.fillText(({north:'▲',south:'▼',east:'▶',west:'◀'})[e.state.location.facing],x,y-29);
       }
     }
-    if(!ground){g.fillStyle='#aac6bf';g.font='18px sans-serif';g.fillText(level===1?'ポストの先が正面玄関。東西の階段にも出口。':'東西の両端に階段。中央にエレベーター。',300,373);}
+    if(!ground&&!flat){g.fillStyle='#aac6bf';g.font='18px sans-serif';g.fillText(level===1?'ポストの先が正面玄関。東西の階段にも出口。':'東西の両端に階段。中央にエレベーター。',300,373);}
     g.restore();return geo;
   }
   return {paint,map,water,picture,portrait,incident,insert};

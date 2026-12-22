@@ -62,3 +62,6 @@
  .week .mission{gap:4px}
  .week .week-tabs button{font-size:12px}
 }
+.week .week-tabs:has([data-week="floorflat"]){grid-template-columns:repeat(7,minmax(0,1fr))}
+.week .door-clock{font-size:17px;text-align:center;color:#ffd28a;font-variant-numeric:tabular-nums}
+.week #file .file-head button{white-space:nowrap}

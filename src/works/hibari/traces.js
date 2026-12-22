@@ -1,58 +1,35 @@
-import {split,morning,DAY} from './schedule.js';
-// These traces exist even if nobody watched them being left.
-export function trace(place,time){
-  const {d,t}=split(time),m=t/60;
-  switch(place){
-    case 'garage':case 'bike':
-      if(time>=1030*60&&time<DAY+1010*60)return '前輪を外した自転車。フレームに「井上」と白い字がある。隣の一台には輪業店の「代車」の札。';
-      if(d===1&&m>=1080)return '小さな水たまりを通って、新しいタイヤの跡が駐輪場を三周している。';
-      return '赤い配達袋を引っ掛けるためのフック。新聞店の名前がかすれている。';
-    case 'r504':
-      return m*60>=morning(d)-d*DAY+720?'折りたての新聞の角がのぞく。脇には配達袋の赤い糸。':'新聞受けは空っぽ。中で小さなばねが光っている。';
-    case 'c52':
-      if(d===4&&m>630&&m<735)return '濡れた床に透明なワックスの匂い。窓から差し込む光がまっすぐ手前まで伸びている。';
-      if(time>=morning(d)&&time<morning(d)+600)return '油を差したばかりのような車輪の音。エレベーターの溝に、水が二本の線を引いた。';
-      break;
-    case 'hall':
-      if(d===0&&m>850&&m<950)return '机の端にしおりが三枚。どれも銭湯の古い回数券だ。';
-      if(d===2&&m>=720&&m<745)return '扉を開ける前から低いピアノの音がした。四つ数えると、また最初の音に戻る。';
-      if(d===2&&m>=900&&m<990)return '長机に自転車を逆さに載せ、子供たちがタイヤに石鹸水を塗っている。小さな泡が一つずつ膨らむ。';
-      if(d===5&&m>=1060)return '映写機が回った。佐久間輪業の紙袋から、切れてしまった古いベルトが半分、垂れ下がっている。';
-      if(d===6&&m>=1110&&m<1200)return '下駄の音のところで客席がどっと笑った。最後列、梓さんの隣に一席だけ、誰も座っていない。';
-      if(d===6&&m>=1200)return '白い壁に四角く跡が残った。古いフィルムの缶から、かすかに酢のような匂いがする。';
-      if(d===6&&m>=720)return '黒い布が窓をふさいでいる。手前の椅子に紙が一枚。「運転手の森さんの席です」';
-      break;
-    case 'court':
-      if(d===2&&m>=980&&m<1016)return '白い猫がベンチから何度も飛び降りては、梓さんの膝に乗り直す。';
-      if(d===6&&m>=510&&m<660)return m>=600?'三脚の足元に紙の花が三つ。赤い実のパンは残り二個だ。':'遠くからも焼きたてのパンの匂いがする。市場の旗を洗濯ばさみで留めた人がいる。';
-      if(d===6&&m>=720)return 'テーブルを畳んだ四角い跡。芝生に値札が一つ落ちている。「千代さんのパン　売切」';
-      break;
-    case 'bath':
-      if(d===3)return m>=1020&&m<1160?'休業札の奥でブラシの音がする。タイルの溝を順に磨いている。':'「本日休業」。湯を抜いた浴槽が、外の道からでもよく響く。';
-      if(d===1&&m>=1320)return '湯を落とす音が止んだ。脱衣籠にバスタオルが一枚、ぽつんと残っている。';
-      if(d===4&&m>=1320)return '裏口が少し開いている。のれんを外した後なのに、桶から湯気が上がっている。';
-      break;
-    case 'bakery':
-      if(d===3)return '「定休日」。ドアのベルが内側から布でくるんである。';
-      if(d===1&&m>=490&&m<530)return 'クリームパンが一個だけ、棚に出ていない。窓口の袋に「高井さん　夜勤明け」と鉛筆で書いてある。';
-      if(d===6&&m>=750)return 'ガラスの内側に「売り切れ」。その下に小さく「明日の取り置き、承ります」。';
-      break;
-    case 'shop':
-      if(d===2)return 'シャッターに手書きの紙。「水曜は集会所で自転車教室。パンクしたまま押してくること」';
-      if(time>=1030*60&&time<DAY+1010*60)return '作業台には車輪がひとつ。「井上　火曜夕方」と書いた荷札がスポークに結ばれている。';
-      break;
-    case 'tower':
-      if(d===4&&m>=1025&&m<1110)return '芝はまだ濡れている。真ん中だけ、傘を差したみたいに丸く乾いている。';
-      break;
-    case 'mail':
-      if(time>=990*60)return 'ポストの上に梓さんの貼り紙。「佐伯澪を探しています」。角がめくれないよう、四隅を何度も留め直してある。';
-      break;
-    case 'park':
-      if(d===5&&m>=900)return 'ベンチを通せんぼするように、ビニールひもが巡らせてある。「ペンキぬりたて　戸田」';
-      break;
-    case 'bus':
-      if(d>=2)return '時刻表が新しい。終バスの欄に定規で線を引いた跡がある。裏に古い時刻がうっすら透けて見える。';
-      break;
+import {tables} from './schedule.js';
+import {people} from './lives.js';
+import {effects} from './effects.js';
+import {timeline} from './timeline.js';
+
+export const {worldAt,events,skipped}=timeline(tables,effects);
+
+// Only expose what can be seen here. The diary stores discoveries, never this projection.
+export function surroundings(place,world){
+  const {objects,fixtures,marks,location}=world;
+  const lines=[],evidence=[],hands=new Map();
+  for(const v of Object.values(fixtures))if(v.at===place&&v.text)lines.push(v.text);
+  for(const [key,item] of Object.entries(objects)){
+    if(item.stage==='spent')continue;
+    if(item.at===place&&item.text)lines.push(item.text);
+    if(item.carrier!=null&&location(key)===place){
+      if(!hands.has(item.carrier))hands.set(item.carrier,[]);
+      hands.get(item.carrier).push(item.label);
+    }
   }
-  return '';
+  for(const [id,items] of hands)lines.push(people[id].name+'が持っているのは、'+items.join('と')+'。');
+  for(const v of Object.values(marks))if(v.at===place){
+    if(v.clue)evidence.push(v.clue);
+    else lines.push(v.text);
+  }
+  if(place==='r504'){
+    const stack=Object.values(objects).filter(v=>v.stage==='box');
+    lines.push(stack.length?'新聞受けに'+stack.length+'部。'+stack.at(-1).label+'の角がのぞく。脇には配達袋の赤い糸。':'新聞受けは空っぽ。中で小さなばねが光っている。');
+  }
+  if(place==='hall'&&fixtures.projector.state==='running'&&fixtures.music8?.state==='ready'&&fixtures.music9?.state==='ready')
+    lines.push('ピアノと弓の四拍。下駄の音のところで客席がどっと笑った。');
+  if(place==='garage')lines.push('作業場の壁に配達袋のフック。赤い塗装が剥がれて、新聞店の名前がかすれている。');
+  return {text:lines.join('\n'),evidence};
 }
+export const trace=(place,time)=>surroundings(place,worldAt(time)).text;

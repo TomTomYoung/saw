@@ -40,6 +40,16 @@ export async function checkWeek(browser,url,out){
   }
   await p.setViewportSize({width:390,height:844});
   await time(null,16,55);await main('meeting');await close();assert.equal(await p.evaluate(()=>saw.engine.s.threads[0]),3);
+  // Both scraps survive the exchange. Find them without replaying a meeting.
+  await main('look');await press('find-docket');await close();
+  await go('bike');await main('evidence');await press('find-fork');await press('compare-clue');
+  await fit();await press('clue-docket');await press('answer-0');
+  assert.equal(await p.evaluate(()=>saw.engine.s.solved.length),0);
+  await shot('compare');await fit();await press('answer-1');await close();
+  await p.reload();await ready();
+  assert.deepEqual(await p.evaluate(()=>saw.engine.s.solved),['wheel']);
+  await tap('#diary');await press('casebook');await fit();await shot('casebook');await close();
+  await go('shop');await main('p5');await press('ask-wheel');await close();
   await go('r503');await tap('#watch');await press('tomorrow');await time(null,17,8);
   await main('look');await press('enter');
   await tap('#estateMap');await fit();await shot('flat');await press('go-r503_work');
@@ -62,7 +72,7 @@ export async function checkWeek(browser,url,out){
   await press('podA');await press('podB');await press('saveBoth');await close();
   await p.reload();await ready();assert.equal(await p.evaluate(()=>saw.engine.s.ending),2);
   await tap('#resetButton');await tap('#resetYes');await press('begin');await press('first-r503');await press('retreat');await press('take');
-  assert(await p.evaluate(()=>saw.engine.s.first==='r503'&&!saw.engine.f.loop));
+  assert(await p.evaluate(()=>saw.engine.s.first==='r503'&&!saw.engine.f.loop&&!saw.engine.s.solved.length&&!Object.keys(saw.engine.s.found).length));
   await close();
   await go('r201');await main('look');await press('ambush');await press('enter');
   assert.equal(await p.evaluate(()=>saw.engine.place),'r201_in');

@@ -65,3 +65,15 @@
 .week .week-tabs:has([data-week="floorflat"]){grid-template-columns:repeat(7,minmax(0,1fr))}
 .week .door-clock{font-size:17px;text-align:center;color:#ffd28a;font-variant-numeric:tabular-nums}
 .week #file .file-head button{white-space:nowrap}
+.week .local-finds:not([hidden]){display:grid;gap:8px}
+.week .local-finds .apt-note{margin:0;border-color:#79c9ae}
+.week .clue-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.week .clue-grid button,.week .clue-note{display:grid;text-align:left;gap:5px;padding:12px;overflow-wrap:anywhere}
+.week .clue-grid button{background:#173a3b;border-color:#597975;min-width:0}
+.week .clue-grid button:hover,.week .clue-grid button:focus-visible{background:#214745;border-color:var(--gold)}
+.week .clue-grid small,.week .clue-note small{font-size:12px;color:#b5d7cd;font-variant-numeric:tabular-nums}
+.week .clue-grid b,.week .clue-note b{color:#ffda9b}
+.week .clue-note{background:#10282b;border-left:3px solid #dcbc85;line-height:1.6}
+.week .clue-feedback{color:#ffdb9c;margin:0}
+.week .clue-feedback:empty{display:none}
+@media(max-width:420px){.week .clue-grid button{font-size:13px;padding:8px}.week .clue-note{font-size:14px}}

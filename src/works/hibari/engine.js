@@ -3,9 +3,11 @@ import {FACES} from '../../core/geometry.js';
 import {route,sites,position,placeOf,adjacent,direction} from './plan.js';
 import {people} from './lives.js';
 import {eventHere,stories} from './neighbors.js';
+import {worldAt,surroundings} from './traces.js';
+import {clues,puzzles} from './deductions.js';
 import {homes} from './homes.js';
 import {sleeping} from './routines.js';
-import {openAt,nextDoor,caught,personAt,tables,cartAt,soundAt,split,stamp,DAY,WEEK,DOSE} from './schedule.js';
+import {nextDoor,caught,personAt,tables,cartAt,soundAt,split,stamp,DAY,WEEK,DOSE} from './schedule.js';
 export const speeds=[.25,1,5,30,120];
 export const hull={x:584,y:252,rx:127,ry:96};
 const within=(n,size)=>Number.isInteger(n)&&n>=0&&n<size;
@@ -31,12 +33,18 @@ export function restore(base,raw){
   if(!rooms||Array.isArray(rooms)||typeof rooms!=='object'||Object.entries(rooms).some(([id,v])=>!sites[id]?.home||!time(v))||
      s.alerts!==undefined&&(!Number.isSafeInteger(s.alerts)||s.alerts<0)||
      sites[placeOf(base.location)].home&&(!f.started||(!f.drug&&sites[placeOf(base.location)].home!=='r502')))throw Error('室内の記録が不正です');
-  return {...base,week:{alerts:0,rooms:{},...structuredClone(s)}};
+  const {found={},solved=[]}=s;
+  if(!found||typeof found!=='object'||Array.isArray(found)||
+    Object.entries(found).some(([k,t])=>!Object.hasOwn(clues,k)||!time(t)||!Number.isInteger(t))||
+    !Array.isArray(solved)||new Set(solved).size!==solved.length||
+    solved.some(id=>!puzzles.find(p=>p.id===id)?.pair.every(k=>Object.hasOwn(found,k)))||
+    (!f.started&&Object.keys(found).length))throw Error('物証の記録が不正です');
+  return {...base,week:{alerts:0,rooms:{},found:{},solved:[],...structuredClone(s)}};
 }
 export class Week extends EscapeEngine{
   constructor(world){
     super(world);
-    this.state.week={time:0,saved:0,left:0,speed:1,lap:1,pass:0,first:null,notes:[],rooms:{},alerts:0,threads:stories.map(()=>0),
+    this.state.week={time:0,saved:0,left:0,speed:1,lap:1,pass:0,first:null,found:{},solved:[],notes:[],rooms:{},alerts:0,threads:stories.map(()=>0),
       takes:Array.from({length:7},()=>[null,null]),tag:-1,rings:[],notice:false,ending:0};
     this.panel=null;
   }
@@ -45,7 +53,40 @@ export class Week extends EscapeEngine{
   get place(){return placeOf(this.state.location);}
   get unseen(){return this.s.left>0;}
   get flat(){return sites[this.place].home;}
-  get door(){return openAt(this.place,this.s.time);}
+  get environment(){
+    const t=this.s.time;
+    if(this._second!==t){this._world=worldAt(t);this._second=t;}
+    return this._world;
+  }
+  get scene(){
+    const world=this.environment,at=this.place;
+    if(this._sceneWorld!==world||this._scenePlace!==at){
+      this._scene=surroundings(at,world);this._sceneWorld=world;this._scenePlace=at;
+    }
+    return this._scene;
+  }
+  get door(){return this.environment.door(this.place);}
+  recordClue(key){
+    if(!this.f.started||this.f.finished||this.panel||!this.scene.evidence.includes(key)||this.noticeIntruder())return false;
+    if(!Object.hasOwn(this.s.found,key)){
+      this.s.found[key]=Math.floor(this.s.time);
+      this.log('手帳に写した。'+clues[key][1]);
+    }
+    return true;
+  }
+  matchClues(keys){
+    if(!Array.isArray(keys)||keys.length!==2||keys.some(k=>!Object.hasOwn(this.s.found,k)))return;
+    return puzzles.find(p=>p.pair.every(k=>keys.includes(k)));
+  }
+  deduce(keys,choice){
+    const puzzle=this.matchClues(keys);
+    if(!puzzle||this.f.finished||this.panel||puzzle.answer!==choice)return false;
+    if(!this.s.solved.includes(puzzle.id)){
+      this.s.solved.push(puzzle.id);
+      this.log('二つの物証がつながった。'+puzzle.title);
+    }
+    return true;
+  }
   get here(){
     const place=this.place,site=sites[place];
     return people.map(p=>personAt(p.id,this.s.time)).filter(n=>!n.away&&
@@ -89,7 +130,7 @@ export class Week extends EscapeEngine{
     return true;
   }
   get gathered(){
-    return this.place==='hall'&&this.today===6&&this.here.filter(n=>!n.moving).length===people.length;
+    return this.place==='hall'&&this.environment.fixtures.projector.state==='running'&&this.here.filter(n=>!n.moving).length===people.length;
   }
   photo(){
     if(!this.gathered||this.unseen||this.f.finished||this.f.album)return false;
@@ -101,12 +142,12 @@ export class Week extends EscapeEngine{
   get ringing(){return this.s.tag===this.today&&this.cart?.i>=0?soundAt(this.s.time,this.place):null;}
   get vantage(){return this.place==='car5'?0:this.place==='l5'||this.place==='c52'||this.place==='c53'?1:-1;}
   get greeting(){
-    return this.vantage>=0&&this.cart?.i===0&&!this.cart.moving&&personAt(3,this.s.time).act==='五階の朝刊';
+    return this.vantage>=0&&this.cart?.i===0&&!this.cart.moving&&personAt(3,this.s.time).effect==='lift';
   }
   get open(){
     if(this.door||this.place==='r502')return true;
-    const act=({bin:'資源回収',tower:'散水'})[this.place];
-    return !!act&&this.here.some(n=>n.act===act&&!n.moving);
+    const {gate,hose}=this.environment.fixtures;
+    return this.place==='bin'&&gate?.state==='open'||this.place==='tower'&&hose?.state==='on';
   }
   log(text){this.note(stamp(this.s.time,true)+'　'+text);}
   begin(to,now=Date.now()){

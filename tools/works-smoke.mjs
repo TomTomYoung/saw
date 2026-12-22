@@ -49,7 +49,7 @@ export async function checkWorks(browser,base,out) {
   await target('timetable');await tap('#dismiss');await tap('#album');
   assert.equal(await p.locator('.document').count(),2);
   await p.getByText('今の風景と重ねる',{exact:true}).tap();
-  await p.locator('input[type=range]').fill('70');
+  await p.locator('#file input[type=range]').fill('70');
   await tap('#dismiss');
   await target('out');await move('strafe_left');await move('strafe_left');
   await tap('[data-item=manifest]');await tap('#compareItems');await tap('#pair-timetable');

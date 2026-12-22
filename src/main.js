@@ -1,3 +1,4 @@
+import {soundDesk} from './audio.js';
 import {inventoryUI} from './items-ui.js';
 import {loadWorld} from './resources.js';
 import {EscapeEngine} from './core/engine.js';
@@ -146,7 +147,8 @@ async function start(){
       engine.state=work.restore?work.restore(state,JSON.parse(raw)):state;
     }
   }catch(error){saveError=error.message;engine.note('以前の保存データを読み込めなかったため、入口から開始します。');}
-  adapter=work.attach?.({world,getEngine:()=>engine,investigate,save,render,doMove});
+  const audio=soundDesk(work,Boolean(engine.state.flags.muted));
+  adapter=work.attach?.({world,audio,getEngine:()=>engine,investigate,save,render,doMove});
   renderInventory=inventoryUI(()=>engine,render,adapter);
   if(!adapter){
     document.title='SAW — '+work.name;

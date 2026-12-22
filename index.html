@@ -8,6 +8,8 @@
   <link rel="stylesheet" href="src/night.css">
   <link rel="stylesheet" href="src/library.css">
   <link rel="stylesheet" href="src/works/hoshimi/style.css">
+  <link rel="stylesheet" href="src/audio.css">
+  <link rel="stylesheet" href="src/works/sora/style.css">
 </head>
 <body>
   <main id="library" hidden>
@@ -17,7 +19,7 @@
     <div class="lib-note">このブラウザーに作品ごとの進行を保存します。<a href="doc/">制作資料</a></div>
   </main>
   <div class="shell" hidden>
-    <header class="masthead"><div class="identity"><span class="wordmark">SAW<span class="brand-dot">.</span></span><span class="edition">旧館探索</span></div><nav><a id="chooseWork" href="?">作品選択</a><a href="doc/">仕様書</a><button id="helpButton" aria-expanded="false">操作方法 <span>?</span></button></nav></header>
+    <header class="masthead"><div class="identity"><span class="wordmark">SAW<span class="brand-dot">.</span></span><span class="edition">旧館探索</span></div><nav><a id="chooseWork" href="?">作品選択</a><a href="doc/">仕様書</a><button id="musicButton" aria-haspopup="dialog">♫ 音</button><button id="helpButton" aria-expanded="false">操作方法 <span>?</span></button></nav></header>
     <section id="help" class="help" hidden><p>アイテムを選ぶと、裏面を調べたり、二つを並べたりできます。道具は「手に持つ」で選び、景色の中の設備か、画面下の対象名を押して使います。「しまう」で選択を解除します。</p><p>矢印キー / W・A・S・D：前後移動・左右旋回。Shift＋←→ / A・D、またはQ・E：横移動。</p><p>詳細調査：Iキー、または「詳細調べる」。カーソルを合わせて左クリックで調査。右クリックは対応設備の補足調査。Escで探索へ戻ります。文章表示中はEnter / Space / 「閉じる」で続きを表示します。</p><p>H：操作パネル表示切替。F2：開発情報。タッチ操作にも対応しています。探索位置と設備状態はこのブラウザーへ自動保存されます。</p></section>
     <main>
       <div class="floor-heading"><div><span class="eyebrow">自由探索</span><h1>旧館探索</h1></div><a class="switch-mode" id="caseLink" href="?case=night">脱出編「最後の当直」へ →</a></div>
@@ -61,6 +63,13 @@
     </main>
     <footer><span>SAW / FREE EXPLORATION</span><span>自由に館内を歩けます。謎を解いて退館するには「最後の当直」へ。</span></footer>
   </div>
+  <dialog id="audioSettings" aria-labelledby="audioTitle">
+    <div class="file-head"><h2 id="audioTitle">音の設定</h2><button id="audioClose">閉じる ×</button></div>
+    <p id="track"></p><span id="audioState"></span>
+    <label>BGM<input id="musicLevel" type="range" aria-label="BGM" min="0" max="100"><output id="musicValue" for="musicLevel"></output></label>
+    <label>効果音<input id="effectLevel" type="range" aria-label="効果音" min="0" max="100"><output id="effectValue" for="effectLevel"></output></label>
+    <button id="muteAll">すべて消音</button>
+  </dialog>
   <dialog id="bagDialog" aria-labelledby="bagTitle">
     <div class="file-head"><h2 id="bagTitle">アイテム</h2><button id="closeBag">閉じる ×</button></div>
     <div id="tray"></div><div id="itemActions"></div>

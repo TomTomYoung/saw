@@ -1,3 +1,4 @@
+import {sora} from './sora/index.js';
 import {BuildingEngine,buildFree} from './building.js';
 // Register each work once. A plain JSON world needs no JS adapter.
 import {nightWorld, NIGHT_KEY, validateNightState, intro} from '../core/night.js';
@@ -5,6 +6,7 @@ import {attachNight} from '../night-ui.js';
 import {hoshimi} from './hoshimi/index.js';
 
 export const works = [
+  sora,
   hoshimi,
   {id:'night', name:'最後の当直', category:'短編脱出', motif:'moon', subtitle:'旧館・夜間勤務',
     description:'取り壊し前夜の旧館。最後の当直に来た私の机に、二十年前に亡くなった母の名札が置いてあった。',

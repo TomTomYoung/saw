@@ -6,6 +6,7 @@ const root=new URL('../',import.meta.url);
 validateWorks(works);
 const errors=[], assets=new Set();
 for(const work of works){
+  for(const file of work.images??[])assets.add(file);
   const source=JSON.parse(await fs.readFile(new URL(work.map,root),'utf8'));
   const world=work.build?work.build(source):source;
   errors.push(...validateWorld(world,work).map(e=>work.id+': '+e));

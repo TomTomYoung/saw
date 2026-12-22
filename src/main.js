@@ -1,14 +1,13 @@
+import {loadWorld} from './resources.js';
 import {EscapeEngine} from './core/engine.js';
 import {validateWorld, restoreState} from './core/validation.js';
 import {screenPoint} from './core/geometry.js';
 import {visibleTargetPoints} from './core/inspection.js';
 import {paintDungeon} from './view/adv/dungeon.js';
 import {projectDungeon, zoneName} from './view/projection.js';
-import {nightWorld, NIGHT_KEY, validateNightState, intro} from './core/night.js';
-import {attachNight} from './night-ui.js';
-const isNight=new URLSearchParams(location.search).get('case')==='night';
-let night;
-const $=id=>document.getElementById(id), canvas=$('dungeon'), storageKey=isNight?NIGHT_KEY:'saw.escape.v1';
+import {activeWork as work, library} from './library.js';
+let adapter;
+const $=id=>document.getElementById(id), canvas=$('dungeon'), storageKey=work?.key;
 let engine, world, lastFocus, wasBusy=false, saveError='', hideUI=false, debug=false, movementAt=0, touchReleased=false;
 const faceNames={north:'北',east:'東',south:'南',west:'西'};
 function save(){
@@ -33,6 +32,7 @@ function updateHint(){
   if(!hover||engine.busy){$('cursorLabel').hidden=true;$('focusMarker').hidden=true;}
   if(debug)$('debugText').textContent=JSON.stringify({location:engine.state.location,mode:engine.state.mode,busy:engine.busy,flags:engine.state.flags,eventCount:engine.eventCount,lastEvent:engine.lastEvent,saveError},null,2);
 }
+function visible(){return engine.visibleTargets?.() ?? visibleTargetPoints(world,engine.state);}
 function investigate(point) {
   if(engine.busy || engine.state.flags.finished)return;
   if(engine.state.mode!=='inspect')engine.inspect(true);
@@ -41,7 +41,11 @@ function investigate(point) {
   render();save();
 }
 function render({scene=true}={}){
-  if(scene){paintDungeon(canvas,projectDungeon(world,engine.state),false);paintMap();}
+  if(scene){
+    if(adapter?.paint)adapter.paint(canvas);
+    else paintDungeon(canvas,projectDungeon(world,engine.state),false);
+    if(adapter?.map)adapter.map($('map'));else paintMap();
+  }
   const inspect=engine.state.mode==='inspect',busy=engine.busy;
   $('scene').classList.toggle('inspect',inspect);
   $('zoneName').textContent=zoneName(world,engine.state.location);
@@ -58,21 +62,21 @@ function render({scene=true}={}){
   $('hideUI').disabled=busy;$('resetButton').disabled=busy;
   $('targetList').hidden=!inspect;
   const list=$('accessibleTargets');list.replaceChildren();
-  const visible=(inspect||night)?visibleTargetPoints(world,engine.state):[];
-  if(inspect)for(const {target,point} of visible){
+  const targets=(inspect||adapter)?visible():[];
+  if(inspect)for(const {target,point} of targets){
     const b=document.createElement('button');b.textContent=target.label;b.disabled=busy;
     b.onclick=()=>investigate(point);list.append(b);
   }
   if(inspect&&!list.children.length)list.textContent='この向きから手の届く調査箇所はありません。';
   $('log').replaceChildren(...engine.state.log.slice(-4).map(text=>{const li=document.createElement('li');li.textContent=text;return li;}));
-  $('message').hidden=Boolean(night)||!engine.message;
+  $('message').hidden=Boolean(adapter)||!engine.message;
   if(engine.message){$('messageTitle').textContent=engine.message.title;$('messageText').textContent=engine.message.text;$('advance').textContent=engine.queue.some(a=>a.op==='message')?'次へ　↵':'閉じる　↵';}
   document.querySelectorAll('.panels,.masthead,#help').forEach(el=>el.inert=busy);
   canvas.tabIndex=busy?-1:0;
-  if(!night&&busy&&!wasBusy){lastFocus=document.activeElement;$('advance').focus({preventScroll:true});}
-  if(!night&&!busy&&wasBusy){(lastFocus?.isConnected&&!lastFocus.disabled&&!lastFocus.closest('[inert]')?lastFocus:canvas).focus({preventScroll:true});}
+  if(!adapter&&busy&&!wasBusy){lastFocus=document.activeElement;$('advance').focus({preventScroll:true});}
+  if(!adapter&&!busy&&wasBusy){(lastFocus?.isConnected&&!lastFocus.disabled&&!lastFocus.closest('[inert]')?lastFocus:canvas).focus({preventScroll:true});}
   wasBusy=busy;updateHint();
-  night?.refresh(visible);
+  adapter?.refresh(targets);
 }
 function doMove(direction,repeat=false){
   if(engine.state.flags.finished || (repeat && performance.now()-movementAt<110))return;
@@ -82,27 +86,47 @@ function doMove(direction,repeat=false){
 function toggleInspect(value){if(!engine.state.flags.finished&&engine.inspect(value)){render();canvas.focus({preventScroll:true});save();}}
 function toggleUI(){if(engine.busy)return;hideUI=!hideUI;document.body.classList.toggle('ui-hidden',hideUI);$('hideUI').innerHTML=hideUI?'パネルを戻す <kbd>H</kbd>':'パネルを隠す <kbd>H</kbd>';$('hideUI').setAttribute('aria-pressed',String(hideUI));engine.cancelPointer();updateHint();}
 async function start(){
-  const response=await fetch(new URL('../data/building.json',import.meta.url));if(!response.ok)throw Error(`ビル定義を読み込めません (${response.status})`);
-  world=await response.json();if(isNight)world=nightWorld(world);const errors=validateWorld(world);if(errors.length)throw Error(errors.join('\n'));
+  document.querySelector('.shell').hidden=false;
+  const base=await loadWorld(work.map);
+  world=work.build?work.build(base):base;
+  const errors=validateWorld(world,work);
+  if(errors.length)throw Error(errors.join('\n'));
   function fresh(){
-    engine=new EscapeEngine(world);
-    if(isNight)engine.state.log=[intro];
+    engine=new (work.Engine||EscapeEngine)(world);
+    if(work.intro||work.description)engine.state.log=[work.intro||work.description];
   }
   fresh();
-  try{const saved=localStorage.getItem(storageKey);if(saved){const state=restoreState(world,saved);engine.state=isNight?validateNightState(state):state;}}
-  catch(error){saveError=error.message;engine.note('以前の保存データを読み込めなかったため、入口から開始します。');}
-  if(isNight)night=attachNight({world, getEngine:()=>engine, investigate, save, render});
+  try{
+    const raw=localStorage.getItem(storageKey);
+    if(raw){
+      const state=restoreState(world,raw);
+      engine.state=work.restore?work.restore(state,JSON.parse(raw)):state;
+    }
+  }catch(error){saveError=error.message;engine.note('以前の保存データを読み込めなかったため、入口から開始します。');}
+  adapter=work.attach?.({world,getEngine:()=>engine,investigate,save,render,doMove});
+  if(!adapter){
+    document.title='SAW — '+work.name;
+    document.querySelector('.floor-heading h1').textContent=world.name;
+    if(!work.related){
+      document.querySelector('.edition').textContent=work.name;
+      document.querySelector('.floor-heading .eyebrow').textContent=work.category;
+      document.querySelector('.field-note p').textContent=work.intro||work.description;
+      $('caseLink').hidden=true;
+      $('hint').textContent='周囲を探索できます。';
+      document.querySelector('footer').textContent=work.name;
+    }
+  }
   // Stable public debugging interface for authoring and browser regression checks.
-  window.saw={get engine(){return engine;},world,render,visibleTargets:()=>visibleTargetPoints(world,engine.state)};
+  window.saw={work:work.id,get engine(){return engine;},world,render,visibleTargets:visible};
   document.querySelectorAll('[data-move]').forEach(b=>b.onclick=()=>doMove(b.dataset.move));
   $('inspectButton').onclick=()=>toggleInspect();$('exitInspect').onclick=()=>toggleInspect(false);
   $('advance').onclick=()=>{engine.advance();render();save();};$('hideUI').onclick=toggleUI;
   $('helpButton').onclick=()=>{$('help').hidden=!$('help').hidden;$('helpButton').setAttribute('aria-expanded',String(!$('help').hidden));};
   $('resetButton').onclick=()=>{$('resetConfirm').hidden=false;$('resetNo').focus();};
   $('resetNo').onclick=()=>{$('resetConfirm').hidden=true;$('resetButton').focus();};
-  $('resetYes').onclick=()=>{fresh();night?.reset();$('resetConfirm').hidden=true;render();save();canvas.focus();};
+  $('resetYes').onclick=()=>{fresh();adapter?.reset();$('resetConfirm').hidden=true;render();save();canvas.focus();};
   for(const type of ['pointermove','pointerdown','pointerup','click','contextmenu'])canvas.addEventListener(type,event=>{
-    if(engine.state.mode!=='inspect'||engine.busy)return;
+    if(engine.state.mode!=='inspect'||engine.busy||engine.state.flags.finished)return;
     if(type==='contextmenu')event.preventDefault();
     if(!event.isPrimary && type.startsWith('pointer'))return;
     const point=screenPoint(canvas.getBoundingClientRect(),event.clientX,event.clientY);
@@ -131,6 +155,7 @@ async function start(){
       if(event.key==='Tab'){event.preventDefault();$('advance').focus();return;}
       if(['Enter',' ','Escape'].includes(event.key)){event.preventDefault();if(!event.repeat){engine.advance();render();save();}}return;
     }
+    if(adapter?.key?.(event))return;
     if(event.target.closest('input,textarea,select,[contenteditable=true]'))return;
     const key=event.key.toLowerCase();
     if(key==='escape'&&!$('resetConfirm').hidden){$('resetConfirm').hidden=true;return;}
@@ -142,6 +167,7 @@ async function start(){
     const direction={arrowup:'forward',w:'forward',arrowdown:'back',s:'back',arrowleft:event.shiftKey?'strafe_left':'left',a:event.shiftKey?'strafe_left':'left',arrowright:event.shiftKey?'strafe_right':'right',d:event.shiftKey?'strafe_right':'right',q:'strafe_left',e:'strafe_right'}[key];
     if(direction){event.preventDefault();doMove(direction,event.repeat);}
   });
+  window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
   render();save();
 }
-start().catch(error=>{$('fatal').hidden=false;$('fatal').textContent=`起動できませんでした。${error.message}。READMEの起動手順を確認してください。`;console.error(error);});
+if(!work)library();else start().catch(error=>{$('fatal').hidden=false;$('fatal').textContent=`起動できませんでした。${error.message}。READMEの起動手順を確認してください。`;console.error(error);});

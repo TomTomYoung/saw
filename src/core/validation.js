@@ -6,7 +6,7 @@ const id = v => typeof v === 'string' && /^[a-z][a-z0-9_]*$/.test(v) && !['const
 const unit = v => Number.isFinite(v) && v >= 0 && v <= 1;
 const rect = r => object(r) && [r.x, r.y, r.width, r.height].every(unit) && r.width > 0 && r.height > 0 && r.x + r.width <= 1 && r.y + r.height <= 1;
 const asset = s => typeof s === 'string' && /^assets\/[a-zA-Z0-9_/-]+\.(png|svg|webp)$/.test(s) && !s.includes('..');
-export function validateWorld(w) {
+export function validateWorld(w, {customScene = false} = {}) {
   const errors = [], fail = m => errors.push(m);
   if (!object(w)) return ['world must be an object'];
   if (w.schemaVersion !== 1 || !id(w.id) || typeof w.name !== 'string') fail('world identity/version');
@@ -15,7 +15,7 @@ export function validateWorld(w) {
   if (!floor(w.start) || !FACES.includes(w.start.facing)) fail('start must be a floor cell with cardinal facing');
   if (!object(w.flags) || Object.entries(w.flags).some(([k, v]) => !id(k) || typeof v !== 'boolean')) fail('flags must be named booleans');
   const condition = c => c === undefined || object(c) && Object.entries(c).every(([k, v]) => Object.hasOwn(w.flags ?? {}, k) && typeof v === 'boolean');
-  for (const material of ['wall', 'floor', 'ceiling']) if (!asset(w.materials?.[material]?.url) || !rect(w.materials?.[material]?.rect)) fail(`material: ${material}`);
+  if (!customScene) for (const material of ['wall', 'floor', 'ceiling']) if (!asset(w.materials?.[material]?.url) || !rect(w.materials?.[material]?.rect)) fail(`material: ${material}`);
   if (!Array.isArray(w.targets)) return [...errors, 'targets must be an array'];
   const ids = new Set();
   for (const t of w.targets) {

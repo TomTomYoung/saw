@@ -1,8 +1,20 @@
-# SAW — 旧館探索
+# SAW　探索ゲーム作品集
 
-古い事務所ビルを一人称で歩く探索ゲームです。従来の自由探索と短編脱出「最後の当直」を選べます。
+[作品を選ぶ](https://tomtomyoung.github.io/saw/)　·　[作品を追加する](doc/WORKS.md)
 
-[最後の当直を始める](https://tomtomyoung.github.io/saw/?case=night)　·　[道案内つきで始める](https://tomtomyoung.github.io/saw/?case=night&guide=on)　·　[自由探索](https://tomtomyoung.github.io/saw/)
+一人称で歩き、設備を調べ、記録を読み返す共通の探索エンジンです。タイトルを選んで遊び、上部の「← 作品選択」で別の作品へ移れます。作品ごとに自動保存し、再び開いたときに続きを再開します。
+
+## 星見鉄道「向こうの改札」
+
+[星見駅で始める](https://tomtomyoung.github.io/saw/?case=hoshimi)
+
+解体前の廃駅で祖父のカメラのシャッターを切ると、駅に明かりが灯った。目の前には一本の線路。向かいの改札の先にだけ、今の町の信号が見えます。海側と線路側を見回しながら、駅から帰る方法を探してください。
+
+列車を待つと時間が進みます。最終停車中の時間制限は画面上部で解除できます。
+
+## 旧館探索と「最後の当直」
+
+[最後の当直を始める](https://tomtomyoung.github.io/saw/?case=night)　·　[道案内つきで始める](https://tomtomyoung.github.io/saw/?case=night&guide=on)　·　[自由探索](https://tomtomyoung.github.io/saw/?case=free)
 
 明朝、取り壊される旧館。最後の当直に来た私の机に、二十年前に亡くなった母の名札が置いてあった。東西の事務室と倉庫から四枚の巡回票を集め、管理室から退館してください。道に迷ったら「道案内」を押すと、次の一歩が光ります。「巡回手帳」で票を読み返せます。結末は二つ。退館後は分岐の直前に戻れます。
 
@@ -18,7 +30,7 @@ Node.js 22 以降で、リポジトリ直下から実行します。ゲーム本
 npm run serve
 ```
 
-ブラウザーで `http://127.0.0.1:8000` を開きます。HTMLの直接ダブルクリックではJSONを読み込めません。別ポートを使う場合は `PORT=8080 npm run serve` とします。
+ブラウザーで `http://127.0.0.1:8000` を開きます。ソースのindex.htmlはHTTP経由で開きます。npm run export で書き出した SAW-Games.html は直接開けます。別ポートを使う場合は `PORT=8080 npm run serve` とします。
 
 ## 操作
 

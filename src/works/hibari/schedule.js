@@ -1,3 +1,5 @@
+import {addr} from './homes.js';
+import {sleeping,expandDay,part} from './routines.js';
 import {route,sites} from './plan.js';
 import {people,calendars,delivery} from './lives.js';
 export const DAY=86400,WEEK=DAY*7,DOSE=2700,days=Array.from('月火水木金土日');
@@ -11,41 +13,88 @@ function compile(id){
   const appointments=[];
   calendars[id].forEach((row,d)=>{
     for(const token of row.split(' ')){
-      const [,h,m,pos,act]=token.match(/^(\d\d)(\d\d)([@!a-z0-9]+)(.+)$/u)??[];
-      const at=pos==='@'?people[id].home:pos==='!'?'bus':pos;
+      const [,h,m,pos,act]=token.match(/^(\d\d)(\d\d)([@!a-z0-9_]+)(.+)$/u)??[];
+      const at=pos==='@'?addr(people[id].home,part(act)):pos==='!'?'bus':pos;
       if(!sites[at]||!act||h>=24||m>=60)throw Error('予定の書式 '+token);
-      appointments.push({start:d*DAY+h*3600+m*60,at,act,private:pos==='@',away:pos==='!'});
+      appointments.push({start:d*DAY+h*3600+m*60,at,act,private:!!sites[at].home,away:pos==='!'});
     }
   });
-  const spans=[];
+  const spans=[],expanded=[];
+  const trip=(a,b)=>route(a.at,b.at,id===3||id===9&&b.at==='roof');
   for(const [j,stop] of appointments.entries()){
     const next=appointments[j+1]??{...appointments[0],start:WEEK};
-    const walk=route(stop.at,next.at,id===3||id===9&&next.at==='roof');
+    const budget=Math.floor((next.start-stop.start-trip(stop,next).seconds)/60);
+    expanded.push(stop,...expandDay(id,people[id].home,stop,next,budget));
+  }
+  const anchored=[];
+  for(const [j,stop] of expanded.entries()){
+    const prev=expanded[j-1];
+    if(prev&&!prev.private&&stop.private&&sites[stop.at].home===people[id].home){
+      const spare=stop.start-prev.start-trip(prev,stop).seconds;
+      if(spare>12*60)anchored.push(
+        {start:stop.start-315,at:addr(people[id].home,'in'),act:'靴を脱ぐ',private:true},
+        {start:stop.start-200,at:addr(people[id].home,'wash'),act:'手を洗う',private:true});
+    }
+    anchored.push(stop);
+  }
+  for(const [j,stop] of anchored.entries()){
+    const next=anchored[j+1]??{...anchored[0],start:WEEK};
+    const walk=trip(stop,next);
     let start=next.start-walk.seconds;
     if(start<=stop.start)throw Error(people[id].name+' '+stop.act+' → '+next.act+' の移動が間に合いません');
     spans.push({...stop,end:start,to:stop.at});
     for(const edge of walk.steps){
       const end=start+edge.seconds;
-      spans.push({at:edge.from,to:edge.to,start,end,act:edge.via==='lift'?'エレベーターで移動':edge.via==='stairs'?'階段を歩く':'歩いている',moving:true});
+      const door=edge.via==='door'?(sites[edge.to].home||sites[edge.from].home):null;
+      spans.push({at:edge.from,to:edge.to,start,end,door,entering:!!sites[edge.to].home&&!!door,
+        private:edge.via==='indoors',act:door?(sites[edge.to].home?'鍵を開けて入る':'ドアを開けて出る'):edge.via==='lift'?'エレベーターで移動':edge.via==='stairs'?'階段を歩く':'歩いている',moving:true});
       start=end;
     }
   }
   return spans;
 }
 export const tables=people.map((_,i)=>compile(i));
+// The same timed crossing drives the actor, the door, and the stakeout.
+export const crossings={};
+for(const [id,tab] of tables.entries())for(const row of tab)if(row.door){
+  (crossings[row.door]??=[]).push({...row,id});
+}
+// When airing the salon, Azusa deliberately wedges the door open.
+for(const [i,n] of tables[2].entries())if(n.act==='換気'){
+  const exit=tables[2].slice(i+1).find(v=>v.door==='r503');
+  crossings.r503.push({door:'r503',id:2,start:tables[2].slice(0,i).findLast(r=>r.door==='r503').end,end:exit.start,held:true});
+}
+for(const list of Object.values(crossings))list.sort((a,b)=>a.start-b.start);
+export const openAt=(home,time)=>crossings[home]?.find(n=>n.start<=time&&time<n.end);
+export const nextDoor=(home,time)=>crossings[home]?.find(n=>n.start>time&&!n.held);
+export function caught(at,from,until){
+  const home=sites[at]?.home;if(!home||home==='r502')return;
+  for(const [id,table] of tables.entries()){
+    for(const r of table){
+      if(r.start>until)break;
+      if(r.end<=from||sleeping(r.act))continue;
+      if(r.door){
+        if(r.entering&&r.to===at)return people[id];
+        continue;
+      }
+      const half=(r.end+r.start)/2;
+      if((r.at===at&&(!r.moving||half>from))||(r.to===at&&half<=until))return people[id];
+    }
+  }
+}
 export function personAt(id,seconds){
   const clock=((seconds%WEEK)+WEEK)%WEEK,table=tables[id];
   let l=0,r=table.length;
   while(l+1<r){const mid=(l+r)>>1;if(table[mid].start>clock)r=mid;else l=mid;}
   const v=table[l],progress=(clock-v.start)/(v.end-v.start);
-  return {...v,id,index:l,progress,place:progress<.5?v.at:v.to};
+  return {...v,id,index:l,progress,place:v.door||(progress<.5?v.at:v.to)};
 }
 export const visible=n=>!n.private&&!n.away;
 export const crowd=sec=>people.map(p=>personAt(p.id,sec)).filter(visible);
 export function arrival(time,at){
   let best=Infinity;
   for(const table of tables)for(const s of table){
-    if(!s.moving&&visible(s)&&s.at===at){
+    if(!s.moving&&!s.away&&s.at===at){
       const delta=s.start>time?s.start-time:WEEK-time+s.start;
       if(delta<best)best=delta;
     }

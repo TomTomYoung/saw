@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {restoreState} from '../src/core/validation.js';
-import {build,ids,sites,edges,route} from '../src/works/hibari/plan.js';
+import {build,ids,publicIds,sites,edges,route} from '../src/works/hibari/plan.js';
 import {people,calendars} from '../src/works/hibari/lives.js';
 import {stories,lateLines,eventHere} from '../src/works/hibari/neighbors.js';
 import {DAY,WEEK,DOSE,personAt,crowd,morning,arrival,tables,stops} from '../src/works/hibari/schedule.js';
@@ -12,18 +12,18 @@ const load=raw=>restore(restoreState(world,JSON.stringify(raw)),raw);
 function start(to='bin'){
   const e=new Week(world);
   assert(!e.dose());assert(!e.take());assert(e.begin(to,1000));assert(!e.take());
-  assert.equal(e.place,to);assert(e.travel('r502'));assert(e.take());return e;
+  assert.equal(e.place,to);assert(e.travel('r502_work'));assert(e.take());return e;
 }
 const at=(d,m)=>d*DAY+Math.floor(m/100)*3600+m%100*60;
 function repeat(e){
   e.elapse(WEEK-e.s.time);assert.equal(e.panel,'loop');e.panel=null;
   assert.equal(e.s.lap,2);assert.equal(e.place,'r502');
 }
-test('Hibari: 5 storeys, 20 doors, 2 stairwells, all 82 places connected in both directions',()=>{
-  assert.equal(ids.length,82);assert.equal(ids.filter(n=>/^r\d/.test(n)).length,20);
+test('Hibari: 5 storeys, 20 doors, 2 stairwells, 82 public places and 128 rooms connected in both directions',()=>{
+  assert.equal(publicIds.length,82);assert.equal(ids.length,210);assert.equal(ids.filter(n=>/^r\d{3}$/.test(n)).length,20);
   for(const a of ids){
     for(const edge of edges[a])assert(edges[edge.to].some(b=>b.to===a&&b.seconds===edge.seconds));
-    for(const b of ids){
+    for(const b of sites[a].home?[sites[a].home,'entry']:publicIds){
       const path=route(a,b);assert(Number.isFinite(path.seconds));assert.equal(path.seconds,route(b,a).seconds);
     }
   }
@@ -40,7 +40,7 @@ test('Hibari: every resident has seven authored days, continuous walking, privat
       assert.equal(n.to,personAt(id,n.end).at);
       if(i)assert.equal(n.start,tab[i-1].end);
       if(n.moving)assert(edges[n.at].some(r=>r.to===n.to&&r.seconds===n.end-n.start));
-      if(n.private)assert.equal(n.at,home);
+      if(n.private)assert(sites[n.at].home);
       if(n.away)assert.equal(n.at,'bus');
     }
     for(let d=0;d<7;d++){
@@ -86,7 +86,8 @@ test('Hibari: stakeout and shadowing use the actual keyholder route, can fail mi
     assert.equal(e.place,'bin');assert(e.collect());assert(e.f.glass);
     e.travel('r503');e.elapse(at(1,1708)-e.s.time);e.dose();assert(!e.collect());
     e.elapse(at(2,1621)-e.s.time);e.travel('court');assert.equal(e.follow(2).kind,'ready');
-    e.dose();assert.equal(e.follow(2).kind,'arrived');assert.equal(e.place,'r503');assert(e.collect());
+    e.dose();assert.equal(e.follow(2).kind,'threshold');assert.equal(e.place,'r503');assert(!e.collect());
+    assert(e.travel('r503_in'));assert(e.travel('r503_work'));assert(e.collect());
     assert(e.f.portrait);assert(load(e.state).flags.glass);
   }
 });
@@ -106,7 +107,9 @@ test('Hibari: the whole return route can be walked by ear, both water sources an
     e.dose();assert.equal(e.recordGreeting(),'inside');repeat(e);
     e.travel('shop');e.jump(0,11,0,0);e.panel=null;assert(e.borrow());
     for(const [name,d,h,m] of [['r503',5,16,5],['bin',3,7,23]]){
-      e.travel(name);e.jump(d,h,m,0);if(!e.unseen)e.dose();assert(e.collect());
+      e.travel(name);e.jump(d,h,m,0);if(!e.unseen)e.dose();
+      if(name==='r503'){assert(e.travel('r503_in'));assert(e.travel('r503_work'));}
+      assert(e.collect());
     }
     e.travel('l5');e.jump(0,5,40,0);assert.equal(e.recordGreeting(),'pair');assert(e.tag());
     for(const id of stops){
@@ -125,7 +128,7 @@ test('Hibari: a resident group portrait is possible only with all twelve present
   e.elapse(at(6,1900)-e.s.time);assert(e.photo());assert(!e.photo());assert(load(e.state).flags.album);
   e.elapse(at(6,2015)-e.s.time);assert(!e.gathered);
 });
-test('Hibari: nobody can be followed through a bus shift or into a private room',()=>{
+test('Hibari: nobody can be followed through a bus shift or called out of bed',()=>{
   const e=start();e.travel('bus');e.elapse(at(1,751)-e.s.time);
   assert.equal(e.follow(3).kind,'ready');e.dose();assert.equal(e.follow(3).kind,'bus');
   assert.equal(e.s.time,at(1,800));assert.equal(e.place,'bus');assert.equal(e.follow(3).kind,'gone');

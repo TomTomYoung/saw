@@ -1,0 +1,24 @@
+{
+  "schemaVersion":1,"id":"hibari","name":"ひばり団地",
+  "tiles":["#####","#...#","##.##","#...#","#.###","#####"],
+  "start":{"x":1,"y":1,"facing":"east"},
+  "zones":[
+    {"rect":[1,1,1,1],"name":"502号室・自宅"},
+    {"rect":[3,1,1,1],"name":"503号室・澪の部屋"},
+    {"rect":[2,1,1,1],"name":"五階の階段"},
+    {"rect":[2,2,1,1],"name":"中庭"},
+    {"rect":[1,3,1,1],"name":"ゴミ捨て場前"},
+    {"rect":[2,3,1,1],"name":"管理室前"},
+    {"rect":[1,4,1,1],"name":"給水塔下"},
+    {"rect":[3,3,1,1],"name":"バス停"}
+  ],
+  "flags":{"started":false,"blocked":false,"drug":false,"glass":false,"portrait":false,"board":false,"loop":false,"visitor":false,"hatch":false,"solved":false,"finished":false},
+  "items":[
+    {"id":"case","name":"銀の箱","icon":"case","flag":"drug","text":"澪が給水塔の下で拾い、僕に預けた。中身は、透明になる薬と腕時計。","back":"箱の内側に、七つの小窓が並んでいる。月曜日から順にひとつずつ光る。"},
+    {"id":"vial","name":"透明薬","icon":"mist","flag":"drug","text":"銀の箱に入っていた薬。手の甲につけると姿も身につけた物も消えるが、音や重さは残る。画面上部の「透明になる」で使う。","back":"効き目は団地の時計で45分。姿が戻ると瓶の底に青い光が集まり、また使える。"},
+    {"id":"snap","name":"現場写真","icon":"photo","flag":"glass","text":"防犯カメラがとらえた、天窓の下の二人。倒れた人の右耳に銀の三日月。駆け込んだ人の左耳にも銀の三日月。","back":"カメラはゴミ捨て場の内側。壁の「資源」の字は正しく読める。"},
+    {"id":"mio","name":"澪の写真","icon":"portrait","flag":"portrait","text":"画面の左を向いた澪の横顔。左耳だけに穴がある。耳に銀の三日月。","back":"写真の隅の看板に『ひばり理容』。字は正しく読める。"},
+    {"id":"rota","name":"散水当番表","icon":"schedule","flag":"board","text":"火曜と金曜の16時に散水開始。一区画ずつ20分。火曜は中庭とバス停。金曜はバス停、中庭、給水塔の順。"},
+    {"id":"watch","name":"腕時計","icon":"watch","flag":"loop","text":"一週間のどの瞬間も文字盤に呼び出せる。時間を移っても居場所は変わらず、薬の残り時間も巻き戻らない。"}
+  ],"targets":[]
+}

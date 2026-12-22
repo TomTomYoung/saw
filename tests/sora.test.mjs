@@ -10,7 +10,7 @@ import {works} from '../src/works/index.js';
 const world=JSON.parse(fs.readFileSync(new URL('../data/sora.json',import.meta.url)));
 const load=raw=>restore(restoreState(world,JSON.stringify(raw)),raw);
 const go=(e,i)=>{if(site(e.state.location)!==-1)assert(e.travel(-1));assert(e.travel(i));};
-test('four individual loop scores have finite ordered events and the bell theme opens the sky score',()=>{
+test('individual loop scores have finite ordered events and the bell theme opens the sky score',()=>{
   const names=new Set();
   for(const work of works){
     const s=score(work.id);names.add(s.title);assert(s.seconds>40);
@@ -19,7 +19,7 @@ test('four individual loop scores have finite ordered events and the bell theme 
       if(i)assert(s.events[i-1].at<=e.at);
     }
   }
-  assert.equal(names.size,4);
+  assert.equal(names.size,works.length);
   assert.deepEqual(score('sora').events.filter(e=>e.voice==='reed').slice(0,6).map(e=>e.midi),sounds(song));
 });
 const bearings=atlas.map((_,d)=>d);

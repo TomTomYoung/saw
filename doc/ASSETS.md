@@ -54,3 +54,9 @@ node tools/create-fixtures.mjs
 - assets/sora/horizons.webp は北から時計回りに八方位を並べた昼の遠景です。
 
 星図の線、恒星、鯨の光、羅針盤、観測時の飛行は座標をもとに SVG で描画します。端末側で動きを減らす設定を有効にすると、発見時に静止画を表示します。
+
+## ひばり団地
+
+`assets/danchi/` に本作のために生成した三枚の WebP 画像を収録しました。estate.webp は団地の八つの場所、mirror.webp は散髪、銀の箱、鏡台の場面、people.webp は住人四人と澪、訪問者です。人物の背景は透過しています。
+
+`src/works/danchi/art.js` で時刻に応じて背景を調光し、人物の位置と水しぶきを描きます。左右の違いを読み取る横顔は同じ SVG を左右反転して使います。曲「七日ぶんの夕立」は `src/score.js` に収録しています。

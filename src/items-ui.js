@@ -50,6 +50,8 @@ export function inventoryUI(getEngine,render,adapter){
       tray.append(face(first));
       if(other)tray.append(face(other));
     }
+    const action=!e.state.flags.finished&&adapter?.itemAction?.(first,other);
+    if(action)actions.append(button(action.label,()=>{dialog.close();action.run();},'itemAction'));
     if(other){
       if(mask&&sheet&&mask.paper.set===sheet.paper.set)actions.append(button(stacked?'離す':'重ねる',()=>{
         stacked=!stacked;backs.clear();show();

@@ -20,8 +20,8 @@ export async function checkDanchi(browser,url,out){
     for(const [i,n] of [d,h,m,s].entries())await p.selectOption('#dial'+i,String(n));
     await press('jump');
   };
-  await p.goto(url);
-  await tap('[data-work=danchi]');await ready();
+  await p.goto(new URL('?case=danchi-v1',url).href);
+  await ready();
   await p.waitForLoadState('networkidle');
   await fit();await photo('opening');
   await press('begin');await press('first1');await press('retreat');await press('take');

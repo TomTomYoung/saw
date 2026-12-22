@@ -1,4 +1,6 @@
 const shapes={
+  bell:'<g fill="#e2a454" stroke="#ffe4a1" stroke-width="3"><circle cx="40" cy="12" r="7" fill="none"/><path d="M14 51Q24 43 24 32A16 16 0 0 1 56 32Q56 43 66 51Z"/><path d="M31 57Q40 72 49 57Z"/></g>',
+  can:'<g stroke="#d7efde" stroke-width="4" fill="none"><circle cx="34" cy="27" r="17"/><path d="M46 48L68 23M61 18L73 27"/><path fill="#579584" d="M14 31H52L49 63H18Z"/></g>',
   case:'<rect x="8" y="13" width="64" height="48" rx="7" stroke="#e0ddd2" fill="#789394" stroke-width="3"/><rect x="14" y="19" width="52" height="35" fill="#162c36"/><circle cx="47" cy="36" r="13" fill="#e6cd92"/><path d="M47 25V37L55 41M25 26V44" stroke="#4495b6" stroke-width="5"/>',
   mist:'<path d="M31 13H49V24L55 31V61H25V31L31 24Z" fill="#396978" stroke="#d3edee" stroke-width="2"/><path fill="#81e6f3" d="M28 38Q35 34 40 39T52 38V58H28Z"/><rect x="28" y="8" width="24" height="10" rx="2" fill="#ead8ac"/><path d="M35 27L32 34V53" stroke="#fff" stroke-width="3" fill="none"/>',
   watch:'<rect x="28" y="3" width="24" height="66" fill="#9c6c4b"/><circle cx="40" cy="36" r="23" fill="#f6dfae" stroke="#bf974d" stroke-width="4"/><path stroke="#233647" stroke-width="3" fill="none" d="M40 17V36L55 40"/>',

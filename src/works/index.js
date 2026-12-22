@@ -1,4 +1,4 @@
-import {danchi} from './danchi/index.js';
+import {danchi} from './hibari/index.js';
 import {sora} from './sora/index.js';
 import {BuildingEngine,buildFree} from './building.js';
 // Register each work once. A plain JSON world needs no JS adapter.

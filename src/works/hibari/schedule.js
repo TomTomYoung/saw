@@ -1,7 +1,7 @@
 import {addr} from './homes.js';
 import {sleeping,expandDay,part} from './routines.js';
 import {route,sites} from './plan.js';
-import {people,calendars,delivery} from './lives.js';
+import {people,calendars} from './lives.js';
 export const DAY=86400,WEEK=DAY*7,DOSE=2700,days=Array.from('月火水木金土日');
 export const pad=v=>String(v).padStart(2,'0');
 export const split=seconds=>{const n=Math.floor((seconds%WEEK+WEEK)%WEEK);return {d:Math.floor(n/DAY),t:n%DAY};};
@@ -13,10 +13,12 @@ function compile(id){
   const appointments=[];
   calendars[id].forEach((row,d)=>{
     for(const token of row.split(' ')){
-      const [,h,m,pos,act]=token.match(/^(\d\d)(\d\d)([@!a-z0-9_]+)(.+)$/u)??[];
+      const [line,effect,...extra]=token.split('#');
+      if(extra.length||effect!==undefined&&!/^[a-z][a-zA-Z]*$/.test(effect))throw Error('生活動作の書式 '+token);
+      const [,h,m,pos,act]=line.match(/^(\d\d)(\d\d)([@!a-z0-9_]+)(.+)$/u)??[];
       const at=pos==='@'?addr(people[id].home,part(act)):pos==='!'?'bus':pos;
       if(!sites[at]||!act||h>=24||m>=60)throw Error('予定の書式 '+token);
-      appointments.push({start:d*DAY+h*3600+m*60,at,act,private:!!sites[at].home,away:pos==='!'});
+      appointments.push({start:d*DAY+h*3600+m*60,at,act,effect,private:!!sites[at].home,away:pos==='!'});
     }
   });
   const spans=[],expanded=[];
@@ -55,17 +57,21 @@ function compile(id){
 }
 export const tables=people.map((_,i)=>compile(i));
 // The same timed crossing drives the actor, the door, and the stakeout.
-export const crossings={};
-for(const [id,tab] of tables.entries())for(const row of tab)if(row.door){
-  (crossings[row.door]??=[]).push({...row,id});
+export function compileCrossings(tables){
+  const crossings={};
+  for(const [id,tab] of tables.entries())for(const row of tab)if(row.door){
+    (crossings[row.door]??=[]).push({...row,id});
+  }
+  // When airing the salon, Azusa deliberately wedges the door open.
+  for(const [i,n] of tables[2].entries())if(n.act==='換気'){
+    const exit=tables[2].slice(i+1).find(v=>v.door==='r503');
+    crossings.r503.push({door:'r503',id:2,start:tables[2].slice(0,i).findLast(r=>r.door==='r503').end,end:exit.start,held:true});
+  }
+  for(const list of Object.values(crossings))list.sort((a,b)=>a.start-b.start);
+  return crossings;
 }
-// When airing the salon, Azusa deliberately wedges the door open.
-for(const [i,n] of tables[2].entries())if(n.act==='換気'){
-  const exit=tables[2].slice(i+1).find(v=>v.door==='r503');
-  crossings.r503.push({door:'r503',id:2,start:tables[2].slice(0,i).findLast(r=>r.door==='r503').end,end:exit.start,held:true});
-}
-for(const list of Object.values(crossings))list.sort((a,b)=>a.start-b.start);
-export const openAt=(home,time)=>crossings[home]?.find(n=>n.start<=time&&time<n.end);
+export const crossings=compileCrossings(tables);
+export const openAt=(home,time,source=crossings)=>source[home]?.find(n=>n.start<=time&&time<n.end);
 export const nextDoor=(home,time)=>crossings[home]?.find(n=>n.start>time&&!n.held);
 export function caught(at,from,until){
   const home=sites[at]?.home;if(!home||home==='r502')return;
@@ -82,8 +88,8 @@ export function caught(at,from,until){
     }
   }
 }
-export function personAt(id,seconds){
-  const clock=((seconds%WEEK)+WEEK)%WEEK,table=tables[id];
+export function personAt(id,seconds,source=tables){
+  const clock=((seconds%WEEK)+WEEK)%WEEK,table=source[id];
   let l=0,r=table.length;
   while(l+1<r){const mid=(l+r)>>1;if(table[mid].start>clock)r=mid;else l=mid;}
   const v=table[l],progress=(clock-v.start)/(v.end-v.start);
@@ -101,7 +107,8 @@ export function arrival(time,at){
   }
   return best;
 }
-export const morning=d=>d*DAY+delivery[d]*60;
+const deliveries=tables[3].filter(n=>n.effect==='lift');
+export const morning=d=>deliveries[d].start;
 // The courier holds the door for one delivery. A separate, invisible cart
 // uses the same graph, even on days when the player never visits this building.
 const round=[['l5',0],['car5',10],['l1',14],['mail',21],['entry',28],['bike',36],['tap',44],['lane',51],['bin',58],['tower',66]];

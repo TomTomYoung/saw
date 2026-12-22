@@ -51,9 +51,10 @@ export class EscapeEngine {
     this.hint = '';
     if (old && this.state.mode === 'inspect' && !this.busy) this.emit('pointerleave', old, null);
   }
+  hitAt(point) { return pickTarget(this.world, this.state, point); }
   pointer(type, point, { button = 0, pointerType = 'mouse', buttons = 0 } = {}) {
     if (this.state.mode !== 'inspect' || this.busy) return false;
-    const hit = pickTarget(this.world, this.state, point);
+    const hit = this.hitAt(point);
     const target = hit?.target ?? null;
     const meta = { point, button, buttons, pointerType, local: hit ? { u: hit.u, v: hit.v } : null };
     if (type === 'pointermove') {

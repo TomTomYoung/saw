@@ -31,7 +31,7 @@ export function attachNight({world,getEngine,investigate,save,render}) {
   one('.edition').textContent='旧館探索';
   one('.floor-heading').hidden=true;
   one('.masthead nav').prepend($('caseLink'));
-  $('caseLink').href='./';
+  $('caseLink').href='?case=free';
   $('caseLink').textContent='自由探索';
   $('shift').hidden=$('prompts').hidden=false;
   one('.field-note').replaceChildren(element('span','当直日誌','eyebrow'),element('p',intro));

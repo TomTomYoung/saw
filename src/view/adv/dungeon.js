@@ -1,3 +1,4 @@
+import {assetUrl} from '../../resources.js';
 import {traceDungeonRay} from './raycast.js';
 import {surfaceKey} from '../../core/inspection.js';
 import {eyeElevation,traceFloorSegments,paintReliefPixels} from './dungeon-relief.js';
@@ -11,7 +12,7 @@ function texture(src,draw){
   if(entry){if(entry.pending)entry.draws.add(draw);return entry.image;}
   const image=new Image();entry={image,pending:true,draws:new Set([draw])};textures.set(src,entry);
   const finish=ok=>{entry.pending=false;if(ok)loaded.add(image);floorPixels.delete(image);const callbacks=[...entry.draws];entry.draws.clear();for(const callback of callbacks)callback();};
-  image.onload=()=>finish(true);image.onerror=()=>finish(false);image.src=src;return image;
+  image.onload=()=>finish(true);image.onerror=()=>finish(false);image.src=assetUrl(src);return image;
 }
 const drawable=image=>image&&loaded.has(image)&&image.naturalWidth;
 const fraction=n=>n-Math.floor(n);
